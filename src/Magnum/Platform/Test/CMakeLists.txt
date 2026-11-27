@@ -74,7 +74,7 @@ if(MAGNUM_WITH_EMSCRIPTENAPPLICATION)
     # TODO go back once the following is merged (... and a decade passes):
     #   https://github.com/emscripten-core/emscripten/pull/19938
     if(NOT EMSCRIPTEN_VERSION VERSION_LESS 6.0.2)
-        target_link_options(PlatformEmscriptenApplicationTest PRIVATE "SHELL:-s INCOMING_MODULE_JS_API=arguments,canvas,keyboardListeningElement,monitorRunDependencies,onAbort,preRun,postRun,print,printErr,setStatus,setStatusDescription")
+        target_link_options(PlatformEmscriptenApplicationTest PRIVATE "SHELL:-s INCOMING_MODULE_JS_API=arguments,canvas,keyboardListeningElement,monitorRunDependencies,onAbort,preRun,postRun,print,printErr,setStatus")
     endif()
     add_custom_command(TARGET PlatformEmscriptenApplicationTest POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

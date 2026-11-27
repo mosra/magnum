@@ -65,6 +65,10 @@ function createMagnumModule(init) {
                 module.status.innerHTML = message;
         },
 
+        /* Unlike everything else, this is called only from
+           monitorRunDependencies() and onAbort(), never by Emscripten itself
+           so it shouldn't be listed in INCOMING_MODULE_JS_API (and putting it
+           there would cause a linker warning) */
         setStatusDescription: function(message) {
             if(module.statusDescription)
                 module.statusDescription.innerHTML = message;
