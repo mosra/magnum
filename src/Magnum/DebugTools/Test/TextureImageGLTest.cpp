@@ -103,6 +103,7 @@ const struct {
     {"non-zero level", 3, 16},
 };
 
+#ifndef MAGNUM_TARGET_GLES2
 const struct {
     const char* name;
     Int level, layer, sizeMultiplier;
@@ -112,6 +113,7 @@ const struct {
     {"non-zero layer", 0, 2, 1},
     {"non-zero level and layer", 3, 2, 16},
 };
+#endif
 
 TextureImageGLTest::TextureImageGLTest() {
     addInstancedTests({&TextureImageGLTest::subImage2D},

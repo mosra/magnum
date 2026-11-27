@@ -322,7 +322,9 @@ Vector2 Sdl2Application::dpiScaling(const Configuration& configuration) {
 }
 
 Vector2 Sdl2Application::dpiScalingInternal(const Implementation::Sdl2DpiScalingPolicy configurationDpiScalingPolicy, const Vector2& configurationDpiScaling, const bool silentLog) const {
+    #ifndef CORRADE_TARGET_EMSCRIPTEN
     std::ostream* const output = silentLog ? nullptr : Debug::output();
+    #endif
     std::ostream* const verbose = _verboseLog && !silentLog ? Debug::output() : nullptr;
 
     /* Print a helpful warning in case some extra steps are needed for HiDPI
