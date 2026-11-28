@@ -618,7 +618,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
     const Vector2i scaledWindowSize = configuration.size()*_dpiScaling;
 
     /* Create window */
-    if(!(_window = SDL_CreateWindow(
+    SDL_Window* const window = SDL_CreateWindow(
         #ifndef CORRADE_TARGET_IOS
         configuration.title().data(),
         #else
@@ -630,8 +630,8 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
            below, here Flag::OpenGL *isn't* implicitly set and specifying it
            (or not) is up to the user. Furthermore, Flag::Contextless is not a
            real SDL_WINDOW_* flag but a fake value, clear it from the set. */
-        SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags() & ~Configuration::Flag::Contextless)|Uint32(configuration.windowFlags()))))
-    {
+        SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags() & ~Configuration::Flag::Contextless)|Uint32(configuration.windowFlags()));
+    if(!window) {
         Error() << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
         return false;
     }
@@ -677,12 +677,23 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
         flags |= SDL_RESIZABLE;
     }
 
-    if(!(_surface = SDL_SetVideoMode(scaledWindowSize.x(), scaledWindowSize.y(), 24, flags))) {
+    SDL_Surface* const surface = SDL_SetVideoMode(scaledWindowSize.x(), scaledWindowSize.y(), 24, flags);
+    if(!surface) {
         Error() << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         return false;
     }
     #endif
 
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a tryCreate() failure would result in _window
+       etc. set to some dangling value. */
+    #ifndef CORRADE_TARGET_EMSCRIPTEN
+    CORRADE_INTERNAL_ASSERT(!_window);
+    _window = window;
+    #else
+    CORRADE_INTERNAL_ASSERT(!_surface);
+    _surface = surface;
+    #endif
     return true;
 }
 
@@ -779,7 +790,13 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
        blinking in case the context creation fails due to unsupported
        configuration or if it gets destroyed for fallback context creation
        below. */
-    if(!(_window = SDL_CreateWindow(
+    SDL_Window*
+    #ifndef MAGNUM_TARGET_GLES
+    /*mutable*/
+    #else
+    const
+    #endif
+    window = SDL_CreateWindow(
         #ifndef CORRADE_TARGET_IOS
         configuration.title().data(),
         #else
@@ -790,14 +807,19 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
         /* As we're creating a GL context, set Flag::OpenGL implicitly -- users
            are meant to set this flag only when a GL context explicitly *isn't*
            created, such as together with Flag::Contextless */
-        SDL_WINDOW_HIDDEN|SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags()|Configuration::Flag::OpenGL)|Uint32(configuration.windowFlags()))))
-    {
+        SDL_WINDOW_HIDDEN|SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags()|Configuration::Flag::OpenGL)|Uint32(configuration.windowFlags()));
+    if(!window) {
         Error() << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
         return false;
     }
 
     /* Create context */
-    _glContext = SDL_GL_CreateContext(_window);
+    #ifndef MAGNUM_TARGET_GLES
+    /*mutable*/
+    #else
+    const
+    #endif
+    SDL_GLContext glContext = SDL_GL_CreateContext(window);
 
     #ifndef MAGNUM_TARGET_GLES
     /* Fall back to (forward compatible) GL 2.1, if version is not
@@ -809,7 +831,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     #ifndef CORRADE_TARGET_APPLE
     Containers::StringView vendorString;
     #endif
-    if(glConfiguration.version() == GL::Version::None && (!_glContext
+    if(glConfiguration.version() == GL::Version::None && (!glContext
         #ifndef CORRADE_TARGET_APPLE
         /* Sorry about the UGLY code, HOPEFULLY THERE WON'T BE MORE WORKAROUNDS */
         || (vendorString = reinterpret_cast<const char*>(glGetString(GL_VENDOR)),
@@ -823,10 +845,10 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     )) {
         /* Don't print any warning when doing the workaround, because the bug
            will be there probably forever */
-        if(!_glContext) Warning()
+        if(!glContext) Warning()
             << "Platform::Sdl2Application::tryCreate(): cannot create core context:"
             << SDL_GetError() << "(falling back to compatibility context)";
-        else SDL_GL_DeleteContext(_glContext);
+        else SDL_GL_DeleteContext(glContext);
 
         /* Destroy the original window. SDL_GL_SetAttribute() says it should be
            called before creating a window, which kind of implies the
@@ -837,7 +859,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
            on Linux at least, but better stay on the safe side as this way
            worked correctly for 10+ years on all platforms and reusing an
            existing window might not. */
-        SDL_DestroyWindow(_window);
+        SDL_DestroyWindow(window);
 
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
@@ -850,7 +872,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, int(UnsignedLong(glFlags & ~GLConfiguration::Flag::ForwardCompatible) & 0xffffffffu));
 
         /* Create a new window using the refreshed GL attributes */
-        if(!(_window = SDL_CreateWindow(configuration.title().data(),
+        if(!(window = SDL_CreateWindow(configuration.title().data(),
             SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
             scaledWindowSize.x(), scaledWindowSize.y(),
             /* Flag::OpenGL set implicitly, same as above */
@@ -861,15 +883,14 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
         }
 
         /* Create compatibility context */
-        _glContext = SDL_GL_CreateContext(_window);
+        glContext = SDL_GL_CreateContext(window);
     }
     #endif
 
     /* Cannot create context (or fallback compatibility context on desktop) */
-    if(!_glContext) {
+    if(!glContext) {
         Error() << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
-        SDL_DestroyWindow(_window);
-        _window = nullptr;
+        SDL_DestroyWindow(window);
         return false;
     }
 
@@ -925,7 +946,8 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
         flags |= SDL_RESIZABLE;
     }
 
-    if(!(_surface = SDL_SetVideoMode(scaledWindowSize.x(), scaledWindowSize.y(), 24, flags))) {
+    SDL_Surface* const surface = SDL_SetVideoMode(scaledWindowSize.x(), scaledWindowSize.y(), 24, flags);
+    if(!surface) {
         Error() << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         return false;
     }
@@ -934,11 +956,10 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     /* Destroy everything also when the Magnum context creation fails */
     if(!_context->tryCreate(glConfiguration)) {
         #ifndef CORRADE_TARGET_EMSCRIPTEN
-        SDL_GL_DeleteContext(_glContext);
-        SDL_DestroyWindow(_window);
-        _window = nullptr;
+        SDL_GL_DeleteContext(glContext);
+        SDL_DestroyWindow(window);
         #else
-        SDL_FreeSurface(_surface);
+        SDL_FreeSurface(surface);
         #endif
         return false;
     }
@@ -946,19 +967,29 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     #ifndef CORRADE_TARGET_EMSCRIPTEN
     /* Show the window once we are sure that everything is okay */
     if(!(configuration.windowFlags() & WindowFlag::Hidden)) {
-        SDL_ShowWindow(_window);
+        SDL_ShowWindow(window);
         /* On sdl2 (not sdl2-compat layered over SDL3) this causes a minimized
            window to get restored, so perform the minimization again after this
            step. Distinction can be done using the patch version, which is at
            least 50 for sdl2-compat. */
         #if SDL_PATCHLEVEL < 50
         if(configuration.windowFlags() >= WindowFlag::Minimized)
-            SDL_MinimizeWindow(_window);
+            SDL_MinimizeWindow(window);
         #endif
     }
     #endif
 
-    /* Return true if the initialization succeeds */
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a tryCreate() failure would result in _window
+       etc. set to some dangling value. */
+    #ifndef CORRADE_TARGET_EMSCRIPTEN
+    CORRADE_INTERNAL_ASSERT(!_window && !_glContext);
+    _window = window;
+    _glContext = glContext;
+    #else
+    CORRADE_INTERNAL_ASSERT(!_surface);
+    _surface = surface;
+    #endif
     return true;
 }
 #endif
