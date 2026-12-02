@@ -93,10 +93,12 @@
 #  CORRADE_TARGET_IOS           - Defined if compiled for iOS (device or
 #   simulator)
 #  CORRADE_TARGET_IOS_SIMULATOR - Defined if compiled for iOS Simulator
+#  CORRADE_TARGET_LINUX         - Defined if compiled for Linux
+#  CORRADE_TARGET_ANDROID       - Defined if compiled for Android
+#  CORRADE_TARGET_FREEBSD       - Defined if compiled for FreeBSD
 #  CORRADE_TARGET_WINDOWS       - Defined if compiled for Windows
 #  CORRADE_TARGET_WINDOWS_RT    - Defined if compiled for Windows RT
 #  CORRADE_TARGET_EMSCRIPTEN    - Defined if compiled for Emscripten
-#  CORRADE_TARGET_ANDROID       - Defined if compiled for Android
 #  CORRADE_TARGET_GCC           - Defined if compiling with GCC or GCC-
 #   compatible Clang
 #  CORRADE_TARGET_CLANG         - Defined if compiling with Clang or any of its
@@ -342,10 +344,12 @@ set(_corradeFlags
     TARGET_APPLE
     TARGET_IOS
     TARGET_IOS_SIMULATOR
+    TARGET_LINUX
+    TARGET_ANDROID
+    TARGET_FREEBSD
     TARGET_WINDOWS
     TARGET_WINDOWS_RT
     TARGET_EMSCRIPTEN
-    TARGET_ANDROID
     # TARGET_X86 etc, TARGET_32BIT, TARGET_BIG_ENDIAN and TARGET_LIBCXX etc.
     # are not exposed to CMake as the meaning is unclear on platforms with
     # multi-arch binaries or when mixing different STL implementations.
@@ -743,10 +747,17 @@ foreach(_component ${Corrade_FIND_COMPONENTS})
                 set_property(TARGET Corrade::${_component} APPEND PROPERTY INTERFACE_COMPILE_OPTIONS -fno-strict-aliasing)
             endif()
 
-            # Path::libraryLocation() needs this
+            # Path::libraryLocation() needs this. On dynamic builds the
+            # dependency gets likely pulled in implicitly, on static builds it
+            # might not.
             if(CORRADE_TARGET_UNIX)
                 set_property(TARGET Corrade::${_component} APPEND PROPERTY
                     INTERFACE_LINK_LIBRARIES ${CMAKE_DL_LIBS})
+            endif()
+            # System::memoryUsage() needs this. On MSVC it works implicitly.
+            if(CORRADE_TARGET_MINGW)
+                set_property(TARGET Corrade::${_component} APPEND PROPERTY
+                    INTERFACE_LINK_LIBRARIES "psapi")
             endif()
             # AndroidLogStreamBuffer class needs to be linked to log library
             if(CORRADE_TARGET_ANDROID)
