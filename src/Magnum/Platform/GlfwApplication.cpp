@@ -651,7 +651,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     CORRADE_ASSERT(!(configuration.flags() & Configuration::Flag::Contextless),
         "Platform::GlfwApplication::tryCreate(): cannot pass Configuration::Flag::Contextless when creating an OpenGL context", false);
     CORRADE_ASSERT(!_window && _context->version() == GL::Version::None,
-        "Platform::GlfwApplication::tryCreate(): window with OpenGL context already created", false);
+        "Platform::GlfwApplication::tryCreate(): window or OpenGL context already created", false);
 
     /* Save DPI scaling values from configuration for future use in viewport
        events, scale window based on those */
