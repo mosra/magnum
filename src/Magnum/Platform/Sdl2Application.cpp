@@ -609,6 +609,17 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
         return tryCreate(configuration, GLConfiguration{});
     #endif
 
+    #ifndef CORRADE_NO_ASSERT
+    {
+        #ifndef CORRADE_TARGET_EMSCRIPTEN
+        const bool created = !!_window;
+        #else
+        const bool created = !!_surface;
+        #endif
+        CORRADE_ASSERT(!created, "Platform::Sdl2Application::tryCreate(): window already created", false);
+    }
+    #endif
+
     #ifndef CORRADE_TARGET_EMSCRIPTEN
     /* Save DPI scaling values from configuration for future use in viewport
        events, scale window based on those */
@@ -701,8 +712,18 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
 bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConfiguration& glConfiguration) {
     CORRADE_ASSERT(!(configuration.flags() & Configuration::Flag::Contextless),
         "Platform::Sdl2Application::tryCreate(): cannot pass Configuration::Flag::Contextless when creating an OpenGL context", false);
-    CORRADE_ASSERT(_context->version() == GL::Version::None,
-        "Platform::Sdl2Application::tryCreate(): context already created", false);
+
+    #ifndef CORRADE_NO_ASSERT
+    {
+        #ifndef CORRADE_TARGET_EMSCRIPTEN
+        const bool created = !!_window;
+        #else
+        const bool created = !!_surface;
+        #endif
+        CORRADE_ASSERT(!created && _context->version() == GL::Version::None,
+            "Platform::Sdl2Application::tryCreate(): window or OpenGL context already created", false);
+    }
+    #endif
 
     /* Enable double buffering, set up buffer sizes */
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
