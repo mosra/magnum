@@ -629,7 +629,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration) {
     CORRADE_INTERNAL_ASSERT(configuration.title().flags() & Containers::StringViewFlag::NullTerminated);
     GLFWwindow* const window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
     if(!window) {
-        Error() << "Platform::GlfwApplication::tryCreate(): cannot create window";
+        Error{} << "Platform::GlfwApplication::tryCreate(): cannot create window";
         return false;
     }
 
@@ -797,7 +797,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     #endif
 
     if(!window) {
-        Error() << "Platform::GlfwApplication::tryCreate(): cannot create a window with OpenGL context";
+        Error{} << "Platform::GlfwApplication::tryCreate(): cannot create a window with OpenGL context";
         return false;
     }
 

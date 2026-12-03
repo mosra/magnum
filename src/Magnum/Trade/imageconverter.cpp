@@ -612,7 +612,7 @@ no -C / --converter is specified, AnyImageConverter is used.)")
                 Trade::Implementation::Duration d{importTime};
                 Containers::Optional<Containers::Array<const char, Utility::Path::MapDeleter>> mappedMaybe = Utility::Path::mapRead(input);
                 if(!mappedMaybe) {
-                    Error() << "Cannot memory-map file" << input;
+                    Error{} << "Cannot memory-map file" << input;
                     return 3;
                 }
 
@@ -674,7 +674,7 @@ no -C / --converter is specified, AnyImageConverter is used.)")
                 Trade::Implementation::Duration d{importTime};
                 Containers::Optional<Containers::Array<const char, Utility::Path::MapDeleter>> mappedMaybe = Utility::Path::mapRead(input);
                 if(!mappedMaybe || !importer->openMemory(*mappedMaybe)) {
-                    Error() << "Cannot memory-map file" << input;
+                    Error{} << "Cannot memory-map file" << input;
                     return 3;
                 }
 

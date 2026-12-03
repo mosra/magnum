@@ -236,7 +236,7 @@ void AbstractFont::doOpenData(Containers::Array<char>&& data, DataFlags, const F
        overload that doesn't take a font ID if the requested ID is 0, and fail
        otherwise. */
     if(fontId != 0) {
-        Error() << "Text::AbstractFont::openData(): cannot open font at index" << fontId;
+        Error{} << "Text::AbstractFont::openData(): cannot open font at index" << fontId;
         return;
     }
 
@@ -313,7 +313,7 @@ Containers::Optional<UnsignedInt> AbstractFont::fileFontCount(const Containers::
               never taken in that case) */
         const Containers::Optional<Containers::ArrayView<const char>> data = _fileCallback(filename, InputFileCallbackPolicy::LoadTemporary, _fileCallbackUserData);
         if(!data) {
-            Error() << "Text::AbstractFont::fileFontCount(): cannot open file" << filename;
+            Error{} << "Text::AbstractFont::fileFontCount(): cannot open file" << filename;
             return {};
         }
 
@@ -344,7 +344,7 @@ Containers::Optional<UnsignedInt> AbstractFont::doFileFontCount(const Containers
     if(_fileCallback) {
         const Containers::Optional<Containers::ArrayView<const char>> data = _fileCallback(filename, InputFileCallbackPolicy::LoadTemporary, _fileCallbackUserData);
         if(!data) {
-            Error() << "Text::AbstractFont::fileFontCount(): cannot open file" << filename;
+            Error{} << "Text::AbstractFont::fileFontCount(): cannot open file" << filename;
             return {};
         }
 
@@ -355,7 +355,7 @@ Containers::Optional<UnsignedInt> AbstractFont::doFileFontCount(const Containers
     } else {
         const Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
         if(!data) {
-            Error() << "Text::AbstractFont::fileFontCount(): cannot open file" << filename;
+            Error{} << "Text::AbstractFont::fileFontCount(): cannot open file" << filename;
             return {};
         }
 
@@ -411,7 +411,7 @@ bool AbstractFont::openFile(const Containers::StringView filename, const Float s
               taken in that case) */
         const Containers::Optional<Containers::ArrayView<const char>> data = _fileCallback(filename, InputFileCallbackPolicy::LoadTemporary, _fileCallbackUserData);
         if(!data) {
-            Error() << "Text::AbstractFont::openFile(): cannot open file" << filename;
+            Error{} << "Text::AbstractFont::openFile(): cannot open file" << filename;
             return isOpened();
         }
 
@@ -450,7 +450,7 @@ void AbstractFont::doOpenFile(const Containers::StringView filename, const Float
        font ID out of bounds, no matter whether they were updated to the new
        API or not. */
     if(!(features() & FontFeature::OpenData) && fontId != 0) {
-        Error() << "Text::AbstractFont::openFile(): cannot open font at index" << fontId;
+        Error{} << "Text::AbstractFont::openFile(): cannot open font at index" << fontId;
         return;
     }
     #endif
@@ -463,7 +463,7 @@ void AbstractFont::doOpenFile(const Containers::StringView filename, const Float
     if(_fileCallback) {
         const Containers::Optional<Containers::ArrayView<const char>> data = _fileCallback(filename, InputFileCallbackPolicy::LoadTemporary, _fileCallbackUserData);
         if(!data) {
-            Error() << "Text::AbstractFont::openFile(): cannot open file" << filename;
+            Error{} << "Text::AbstractFont::openFile(): cannot open file" << filename;
             return;
         }
 
@@ -474,7 +474,7 @@ void AbstractFont::doOpenFile(const Containers::StringView filename, const Float
     } else {
         Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
         if(!data) {
-            Error() << "Text::AbstractFont::openFile(): cannot open file" << filename;
+            Error{} << "Text::AbstractFont::openFile(): cannot open file" << filename;
             return;
         }
 

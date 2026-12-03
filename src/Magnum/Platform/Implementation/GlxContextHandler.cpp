@@ -42,7 +42,7 @@ VisualID GlxContextHandler::getVisualId(Display* nativeDisplay) {
     int major, minor;
     glXQueryVersion(nativeDisplay, &major, &minor);
     if(major == 1 && minor < 4) {
-        Error() << "GlxContextHandler: GLX version 1.4 or greater is required.";
+        Error{} << "GlxContextHandler: GLX version 1.4 or greater is required.";
         std::exit(1);
     }
 
@@ -60,7 +60,7 @@ VisualID GlxContextHandler::getVisualId(Display* nativeDisplay) {
     };
     configs = glXChooseFBConfig(nativeDisplay, DefaultScreen(nativeDisplay), attributes, &configCount);
     if(!configCount) {
-        Error() << "GlxContextHandler: no supported framebuffer configuration found.";
+        Error{} << "GlxContextHandler: no supported framebuffer configuration found.";
         std::exit(1);
     }
 
@@ -125,7 +125,7 @@ void GlxContextHandler::createContext(const AbstractXApplication::GLConfiguratio
     context = glXCreateContextAttribsARB(display, configs[0], nullptr, True, attributes);
     XFree(configs);
     if(!context) {
-        Error() << "GlxContextHandler: cannot create context.";
+        Error{} << "GlxContextHandler: cannot create context.";
         std::exit(1);
     }
 }

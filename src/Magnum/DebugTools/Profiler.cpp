@@ -134,9 +134,9 @@ void Profiler::printStatistics() {
     std::sort(totalSorted.begin(), totalSorted.end(), [this](std::size_t i, std::size_t j){return _totalData[i] > _totalData[j];});
     CORRADE_IGNORE_DEPRECATED_POP
 
-    Debug() << "Statistics for last" << _measureDuration << "frames:";
+    Debug{} << "Statistics for last" << _measureDuration << "frames:";
     for(std::size_t i = 0; i != _sections.size(); ++i)
-        Debug() << " " << _sections[totalSorted[i]] << duration_cast<microseconds>(_totalData[totalSorted[i]]).count()/_frameCount << u8"µs";
+        Debug{} << " " << _sections[totalSorted[i]] << duration_cast<microseconds>(_totalData[totalSorted[i]]).count()/_frameCount << u8"µs";
 }
 
 }}

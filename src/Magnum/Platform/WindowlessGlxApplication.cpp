@@ -89,7 +89,7 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
     int major, minor;
     glXQueryVersion(_display, &major, &minor);
     if(major == 1 && minor < 4) {
-        Error() << "Platform::WindowlessGlxContext: GLX version 1.4 or greater is required";
+        Error{} << "Platform::WindowlessGlxContext: GLX version 1.4 or greater is required";
         return;
     }
 
@@ -98,7 +98,7 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
     constexpr static const int fbAttributes[] = { None };
     GLXFBConfig* configs = glXChooseFBConfig(_display, DefaultScreen(_display), fbAttributes, &configCount);
     if(!configCount) {
-        Error() << "Platform::WindowlessGlxContext: no supported framebuffer configuration found";
+        Error{} << "Platform::WindowlessGlxContext: no supported framebuffer configuration found";
         return;
     }
     Containers::ScopeGuard freeConfigs{configs, XFree};
@@ -214,7 +214,7 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
         GLXDrawable currentReadDrawable = glXGetCurrentReadDrawable();
         GLXContext currentContext = glXGetCurrentContext();
         if(!glXMakeContextCurrent(_display, _pbuffer, _pbuffer, _context)) {
-            Error() << "Platform::WindowlessGlxContext: cannot make context current";
+            Error{} << "Platform::WindowlessGlxContext: cannot make context current";
             return;
         }
 
@@ -260,7 +260,7 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
 
         /* Revert back the old context */
         if(!glXMakeContextCurrent(_display, currentDrawable, currentReadDrawable, currentContext)) {
-            Error() << "Platform::WindowlessGlxContext: cannot make the previous context current";
+            Error{} << "Platform::WindowlessGlxContext: cannot make the previous context current";
             return;
         }
     }
@@ -306,7 +306,7 @@ bool WindowlessGlxContext::makeCurrent() {
     if(glXMakeContextCurrent(_display, _pbuffer, _pbuffer, _context))
         return true;
 
-    Error() << "Platform::WindowlessGlxContext::makeCurrent(): cannot make context current";
+    Error{} << "Platform::WindowlessGlxContext::makeCurrent(): cannot make context current";
     return false;
 }
 
@@ -314,7 +314,7 @@ bool WindowlessGlxContext::release() {
     if(glXMakeContextCurrent(_display, 0, 0, nullptr))
         return true;
 
-    Error() << "Platform::WindowlessGlxContext::release(): cannot release current context";
+    Error{} << "Platform::WindowlessGlxContext::release(): cannot release current context";
     return false;
 }
 

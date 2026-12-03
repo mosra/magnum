@@ -80,7 +80,7 @@ DistanceFieldGlyphCacheGL::State::State(const Vector2i& size, const Vector2i& pr
        available. On WebGL 1 this is the case always, so a warning would be
        just a noise. */
     if(!GL::Context::current().isExtensionSupported<GL::Extensions::EXT::texture_rg>())
-        Warning() << "Text::DistanceFieldGlyphCacheGL:" << GL::Extensions::EXT::texture_rg::string() << "not supported, using a full RGBA format for the distance field texture";
+        Warning{} << "Text::DistanceFieldGlyphCacheGL:" << GL::Extensions::EXT::texture_rg::string() << "not supported, using a full RGBA format for the distance field texture";
     #endif
 }
 

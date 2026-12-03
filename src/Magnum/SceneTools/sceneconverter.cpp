@@ -771,7 +771,7 @@ well, the IDs reference attributes of the first mesh.)")
     if(args.isSet("map")) {
         Trade::Implementation::Duration d{importConversionTime};
         if(!(mapped = Utility::Path::mapRead(args.value("input"))) || !importer->openMemory(*mapped)) {
-            Error() << "Cannot memory-map file" << args.value("input");
+            Error{} << "Cannot memory-map file" << args.value("input");
             return 3;
         }
     } else
@@ -779,7 +779,7 @@ well, the IDs reference attributes of the first mesh.)")
     {
         Trade::Implementation::Duration d{importConversionTime};
         if(!importer->openFile(args.value("input"))) {
-            Error() << "Cannot open file" << args.value("input");
+            Error{} << "Cannot open file" << args.value("input");
             return 3;
         }
     }

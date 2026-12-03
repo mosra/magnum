@@ -45,7 +45,7 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
         CGLPixelFormatAttribute(0)
     };
     if(CGLChoosePixelFormat(attributes32, &_pixelFormat, &formatCount) != kCGLNoError) {
-        Warning() << "Platform::WindowlessCglContext: cannot choose pixel format for GL 3.2, falling back to 3.0";
+        Warning{} << "Platform::WindowlessCglContext: cannot choose pixel format for GL 3.2, falling back to 3.0";
 
         CGLPixelFormatAttribute attributes30[] = {
             kCGLPFAAccelerated,
@@ -54,7 +54,7 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
             CGLPixelFormatAttribute(0)
         };
         if(CGLChoosePixelFormat(attributes30, &_pixelFormat, &formatCount) != kCGLNoError) {
-            Warning() << "Platform::WindowlessCglContext: cannot choose pixel format for GL 3.0, falling back to 2.1";
+            Warning{} << "Platform::WindowlessCglContext: cannot choose pixel format for GL 3.0, falling back to 2.1";
 
             CGLPixelFormatAttribute attributes21[] = {
                 kCGLPFAAccelerated,
@@ -63,14 +63,14 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
                 CGLPixelFormatAttribute(0)
             };
             if(CGLChoosePixelFormat(attributes21, &_pixelFormat, &formatCount) != kCGLNoError) {
-                Error() << "Platform::WindowlessCglContext: cannot choose pixel format";
+                Error{} << "Platform::WindowlessCglContext: cannot choose pixel format";
                 return;
             }
         }
     }
 
     if(CGLCreateContext(_pixelFormat, configuration.sharedContext(), &_context) != kCGLNoError)
-        Error() << "Platform::WindowlessCglContext: cannot create context";
+        Error{} << "Platform::WindowlessCglContext: cannot create context";
 }
 
 WindowlessCglContext::WindowlessCglContext(WindowlessCglContext&& other) noexcept: _pixelFormat{other._pixelFormat}, _context{other._context} {
@@ -96,7 +96,7 @@ bool WindowlessCglContext::makeCurrent() {
     if(CGLSetCurrentContext(_context) == kCGLNoError)
         return true;
 
-    Error() << "Platform::WindowlessCglContext::makeCurrent(): cannot make context current";
+    Error{} << "Platform::WindowlessCglContext::makeCurrent(): cannot make context current";
     return false;
 }
 
@@ -104,7 +104,7 @@ bool WindowlessCglContext::release() {
     if(CGLSetCurrentContext(0) == kCGLNoError)
         return true;
 
-    Error() << "Platform::WindowlessCglContext::release(): cannot release current context";
+    Error{} << "Platform::WindowlessCglContext::release(): cannot release current context";
     return false;
 }
 

@@ -117,7 +117,7 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
     /* Initialize EGL */
     _display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if(!eglInitialize(_display, nullptr, nullptr)) {
-        Error() << "Platform::AndroidApplication::tryCreate(): cannot initialize EGL:"
+        Error{} << "Platform::AndroidApplication::tryCreate(): cannot initialize EGL:"
                 << Implementation::eglErrorString(eglGetError());
         return false;
     }
@@ -137,7 +137,7 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
     EGLint configCount;
     EGLConfig config;
     if(!eglChooseConfig(_display, configAttributes, &config, 1, &configCount)) {
-        Error() << "Platform::AndroidApplication::tryCreate(): cannot choose EGL config:"
+        Error{} << "Platform::AndroidApplication::tryCreate(): cannot choose EGL config:"
                 << Implementation::eglErrorString(eglGetError());
         return false;
     }
@@ -151,7 +151,7 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
 
     /* Create surface and context */
     if(!(_surface = eglCreateWindowSurface(_display, config, _state->window, nullptr))) {
-        Error() << "Platform::AndroidApplication::tryCreate(): cannot create EGL window surface:"
+        Error{} << "Platform::AndroidApplication::tryCreate(): cannot create EGL window surface:"
                 << Implementation::eglErrorString(eglGetError());
         return false;
     }
@@ -166,7 +166,7 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
         EGL_NONE
     };
     if(!(_glContext = eglCreateContext(_display, config, EGL_NO_CONTEXT, contextAttributes))) {
-        Error() << "Platform::AndroidApplication::tryCreate(): cannot create EGL context:"
+        Error{} << "Platform::AndroidApplication::tryCreate(): cannot create EGL context:"
                 << Implementation::eglErrorString(eglGetError());
         return false;
     }

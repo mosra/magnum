@@ -105,7 +105,7 @@ void MagnumFont::doOpenData(Containers::Array<char>&& data, DataFlags, Float, Un
 
     /* Check version */
     if(conf.value<UnsignedInt>("version") != 1) {
-        Error() << "Text::MagnumFont::openData(): unsupported file version, expected 1 but got"
+        Error{} << "Text::MagnumFont::openData(): unsupported file version, expected 1 but got"
                 << conf.value<UnsignedInt>("version");
         return;
     }

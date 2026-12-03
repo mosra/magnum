@@ -512,7 +512,7 @@ bool AbstractSceneConverter::doConvertToFile(const MeshData& mesh, const Contain
         return false;
 
     if(!Utility::Path::write(filename, *out)) {
-        Error() << "Trade::AbstractSceneConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractSceneConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 

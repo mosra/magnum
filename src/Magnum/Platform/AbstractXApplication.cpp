@@ -78,7 +78,7 @@ bool AbstractXApplication::tryCreate(const Configuration& configuration, const G
     visTemplate.visualid = visualId;
     visInfo = XGetVisualInfo(_display, VisualIDMask, &visTemplate, &visualCount);
     if(!visInfo) {
-        Error() << "Platform::WindowlessGlxApplication::tryCreate(): cannot get X visual";
+        Error{} << "Platform::WindowlessGlxApplication::tryCreate(): cannot get X visual";
         return false;
     }
 

@@ -67,7 +67,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
         };
 
         if(!RegisterClassW(&wc)) {
-            Error() << "Platform::WindowlessWglContext: cannot create window class:" << GetLastError();
+            Error{} << "Platform::WindowlessWglContext: cannot create window class:" << GetLastError();
             return;
         }
     }
@@ -115,7 +115,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     const HGLRC currentContext = wglGetCurrentContext();
     const HGLRC temporaryContext = wglCreateContext(_deviceContext);
     if(!wglMakeCurrent(_deviceContext, temporaryContext)) {
-        Error() << "Platform::WindowlessWglContext: cannot make temporary context current:" << GetLastError();
+        Error{} << "Platform::WindowlessWglContext: cannot make temporary context current:" << GetLastError();
         wglDeleteContext(temporaryContext);
         return;
     }
@@ -197,7 +197,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     #ifndef MAGNUM_TARGET_GLES
     /* Fall back to (forward compatible) GL 2.1 if core context creation fails */
     if(!_context) {
-        Warning() << "Platform::WindowlessWglContext: cannot create core context, falling back to compatibility context:" << GetLastError();
+        Warning{} << "Platform::WindowlessWglContext: cannot create core context, falling back to compatibility context:" << GetLastError();
 
         /** @todo duplicated three times, do better */
         GLint fallbackContextAttributes[5] = {
@@ -228,7 +228,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     } else {
         /* We need to make the context current to read out vendor string */
         if(!wglMakeCurrent(_deviceContext, _context)) {
-            Error() << "Platform::WindowlessWglContext: cannot make context current:" << GetLastError();
+            Error{} << "Platform::WindowlessWglContext: cannot make context current:" << GetLastError();
 
             /* Everything failed, at least try to delete the dangling contexts
                and revert to the previous context to regain some sanity */
@@ -275,7 +275,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
 
     /* Make the previous context active and delete the temporary context */
     if(!wglMakeCurrent(currentDeviceContext, currentContext)) {
-        Error() << "Platform::WindowlessWglContext: cannot make the previous context current:" << GetLastError();
+        Error{} << "Platform::WindowlessWglContext: cannot make the previous context current:" << GetLastError();
 
         /* Everything is fucked up, but try to delete the temporary context
            anyway */
@@ -285,7 +285,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     wglDeleteContext(temporaryContext);
 
     if(!_context)
-        Error() << "Platform::WindowlessWglContext: cannot create context:" << GetLastError();
+        Error{} << "Platform::WindowlessWglContext: cannot create context:" << GetLastError();
 }
 
 WindowlessWglContext::WindowlessWglContext(WindowlessWglContext&& other) noexcept: _window{other._window}, _deviceContext{other._deviceContext}, _context{other._context} {
@@ -313,7 +313,7 @@ bool WindowlessWglContext::makeCurrent() {
     if(wglMakeCurrent(_deviceContext, _context))
         return true;
 
-    Error() << "Platform::WindowlessWglContext::makeCurrent(): cannot make context current:" << GetLastError();
+    Error{} << "Platform::WindowlessWglContext::makeCurrent(): cannot make context current:" << GetLastError();
     return false;
 }
 
@@ -321,7 +321,7 @@ bool WindowlessWglContext::release() {
     if(wglMakeCurrent(_deviceContext, nullptr))
         return true;
 
-    Error() << "Platform::WindowlessWglContext::release(): cannot release current context:" << GetLastError();
+    Error{} << "Platform::WindowlessWglContext::release(): cannot release current context:" << GetLastError();
     return false;
 }
 

@@ -100,7 +100,7 @@ Containers::Optional<ImageData2D> TgaImporter::doImage2D(UnsignedInt, UnsignedIn
     /* Image format */
     PixelFormat format;
     if(header.colorMapType != 0) {
-        Error() << "Trade::TgaImporter::image2D(): paletted files are not supported";
+        Error{} << "Trade::TgaImporter::image2D(): paletted files are not supported";
         return {};
     }
 
@@ -117,7 +117,7 @@ Containers::Optional<ImageData2D> TgaImporter::doImage2D(UnsignedInt, UnsignedIn
                 format = PixelFormat::RGBA8Unorm;
                 break;
             default:
-                Error() << "Trade::TgaImporter::image2D(): unsupported color bits-per-pixel:" << header.bpp;
+                Error{} << "Trade::TgaImporter::image2D(): unsupported color bits-per-pixel:" << header.bpp;
                 return {};
         }
 
@@ -125,13 +125,13 @@ Containers::Optional<ImageData2D> TgaImporter::doImage2D(UnsignedInt, UnsignedIn
     } else if((header.imageType & ~8) == 3) {
         format = PixelFormat::R8Unorm;
         if(header.bpp != 8) {
-            Error() << "Trade::TgaImporter::image2D(): unsupported grayscale bits-per-pixel:" << header.bpp;
+            Error{} << "Trade::TgaImporter::image2D(): unsupported grayscale bits-per-pixel:" << header.bpp;
             return {};
         }
 
     /* Other? */
     } else {
-        Error() << "Trade::TgaImporter::image2D(): unsupported image type:" << header.imageType;
+        Error{} << "Trade::TgaImporter::image2D(): unsupported image type:" << header.imageType;
         return {};
     }
 

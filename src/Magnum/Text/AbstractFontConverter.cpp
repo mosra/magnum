@@ -192,7 +192,7 @@ bool AbstractFontConverter::doExportFontToFile(AbstractFont& font, AbstractGlyph
         return false;
 
     for(const auto& d: data) if(!Utility::Path::write(d.first, d.second)) {
-        Error() << "Text::AbstractFontConverter::exportFontToFile(): cannot write to file" << d.first;
+        Error{} << "Text::AbstractFontConverter::exportFontToFile(): cannot write to file" << d.first;
         return false;
     }
 
@@ -257,7 +257,7 @@ bool AbstractFontConverter::doExportGlyphCacheToFile(AbstractGlyphCache& cache, 
         return false;
 
     for(const auto& d: data) if(!Utility::Path::write(d.first, d.second)) {
-        Error() << "Text::AbstractFontConverter::exportGlyphCacheToFile(): cannot write to file" << d.first;
+        Error{} << "Text::AbstractFontConverter::exportGlyphCacheToFile(): cannot write to file" << d.first;
         return false;
     }
 
@@ -309,7 +309,7 @@ Containers::Pointer<AbstractGlyphCache> AbstractFontConverter::doImportGlyphCach
     /* Open file */
     const Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
     if(!data) {
-        Error() << "Text::AbstractFontConverter::importGlyphCacheFromFile(): cannot open file" << filename;
+        Error{} << "Text::AbstractFontConverter::importGlyphCacheFromFile(): cannot open file" << filename;
         return nullptr;
     }
 

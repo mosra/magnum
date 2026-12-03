@@ -409,7 +409,7 @@ std::vector<Range2Di> atlas(const Vector2i& atlasSize, const std::vector<Vector2
     const Vector2i paddedSize = maxSize+2*padding;
     const Vector2i gridSize = atlasSize/paddedSize;
     if(std::size_t(gridSize.product()) < sizes.size()) {
-        Error() << "TextureTools::atlas(): requested atlas size" << atlasSize
+        Error{} << "TextureTools::atlas(): requested atlas size" << atlasSize
                 << "is too small to fit" << sizes.size() << paddedSize
                 << "textures. Generated atlas will be empty.";
         return atlas;

@@ -345,7 +345,7 @@ Containers::Pair<bool, Containers::String> AbstractConverter::doValidateFile(con
     } else {
         const Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
         if(!data) {
-            Error() << "ShaderTools::AbstractConverter::validateFile(): cannot open file" << filename;
+            Error{} << "ShaderTools::AbstractConverter::validateFile(): cannot open file" << filename;
             return {};
         }
 
@@ -464,7 +464,7 @@ bool AbstractConverter::doConvertFileToFile(const Stage stage, const Containers:
     } else {
         const Containers::Optional<Containers::Array<char>> data = Utility::Path::read(from);
         if(!data) {
-            Error() << "ShaderTools::AbstractConverter::convertFileToFile(): cannot open file" << from;
+            Error{} << "ShaderTools::AbstractConverter::convertFileToFile(): cannot open file" << from;
             return {};
         }
 
@@ -536,7 +536,7 @@ Containers::Optional<Containers::Array<char>> AbstractConverter::doConvertFileTo
     } else {
         const Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
         if(!data) {
-            Error() << "ShaderTools::AbstractConverter::convertFileToData(): cannot open file" << filename;
+            Error{} << "ShaderTools::AbstractConverter::convertFileToData(): cannot open file" << filename;
             return {};
         }
 
@@ -712,7 +712,7 @@ bool AbstractConverter::doLinkFilesToFile(const Containers::ArrayView<const Cont
         for(std::size_t i = 0; i != from.size(); ++i) {
             Containers::Optional<Containers::Array<char>> data = Utility::Path::read(from[i].second());
             if(!data) {
-                Error() << "ShaderTools::AbstractConverter::linkFilesToFile(): cannot open file" << from[i].second();
+                Error{} << "ShaderTools::AbstractConverter::linkFilesToFile(): cannot open file" << from[i].second();
                 return {};
             }
 
@@ -810,7 +810,7 @@ Containers::Optional<Containers::Array<char>> AbstractConverter::doLinkFilesToDa
         for(std::size_t i = 0; i != filenames.size(); ++i) {
             Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filenames[i].second());
             if(!data) {
-                Error() << "ShaderTools::AbstractConverter::linkFilesToData(): cannot open file" << filenames[i].second();
+                Error{} << "ShaderTools::AbstractConverter::linkFilesToData(): cannot open file" << filenames[i].second();
                 return {};
             }
 

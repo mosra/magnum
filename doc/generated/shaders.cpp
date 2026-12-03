@@ -106,14 +106,14 @@ int ShaderVisualizer::exec() {
     PluginManager::Manager<Trade::AbstractImageConverter> converterManager;
     Containers::Pointer<Trade::AbstractImageConverter> converter = converterManager.loadAndInstantiate("PngImageConverter");
     if(!converter) {
-        Error() << "Cannot load image converter plugin";
+        Error{} << "Cannot load image converter plugin";
         std::exit(1);
     }
 
     PluginManager::Manager<Trade::AbstractImporter> importerManager;
     _importer = importerManager.loadAndInstantiate("PngImporter");
     if(!_importer) {
-        Error() << "Cannot load image importer plugin";
+        Error{} << "Cannot load image importer plugin";
         std::exit(1);
     }
 
@@ -349,7 +349,7 @@ Containers::StringView ShaderVisualizer::vertexColor() {
 Containers::StringView ShaderVisualizer::vector() {
     Containers::Optional<Trade::ImageData2D> image;
     if(!_importer->openFile("vector.png") || !(image = _importer->image2D(0))) {
-        Error() << "Cannot open vector.png";
+        Error{} << "Cannot open vector.png";
         return "vector.png";
     }
 
@@ -378,7 +378,7 @@ Containers::StringView ShaderVisualizer::vector() {
 Containers::StringView ShaderVisualizer::distanceFieldVector() {
     Containers::Optional<Trade::ImageData2D> image;
     if(!_importer->openFile("vector-distancefield.png") || !(image = _importer->image2D(0))) {
-        Error() << "Cannot open vector-distancefield.png";
+        Error{} << "Cannot open vector-distancefield.png";
         return "distancefieldvector.png";
     }
 

@@ -129,7 +129,7 @@ void AbstractImporter::doOpenFile(const Containers::StringView filename) {
     /* Open file */
     const Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
     if(!data) {
-        Error() << "Audio::AbstractImporter::openFile(): cannot open file" << filename;
+        Error{} << "Audio::AbstractImporter::openFile(): cannot open file" << filename;
         return;
     }
 

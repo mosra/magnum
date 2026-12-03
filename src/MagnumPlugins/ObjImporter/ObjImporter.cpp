@@ -457,11 +457,11 @@ Containers::Optional<MeshData> ObjImporter::doMesh(const UnsignedInt id, Unsigne
             /* Points */
             if(keyword == "p") {
                 if(primitive && primitive != MeshPrimitive::Points) {
-                    Error() << "Trade::ObjImporter::mesh(): mixed primitive" << *primitive << "and" << MeshPrimitive::Points;
+                    Error{} << "Trade::ObjImporter::mesh(): mixed primitive" << *primitive << "and" << MeshPrimitive::Points;
                     return {};
                 }
                 if(i < 1 || contents) {
-                    Error() << "Trade::ObjImporter::mesh(): expected exactly 1 position index tuple for a point, got" << line.suffix(keywordEnd.end());
+                    Error{} << "Trade::ObjImporter::mesh(): expected exactly 1 position index tuple for a point, got" << line.suffix(keywordEnd.end());
                     return {};
                 }
 
@@ -471,11 +471,11 @@ Containers::Optional<MeshData> ObjImporter::doMesh(const UnsignedInt id, Unsigne
             /* Lines */
             } else if(keyword == "l") {
                 if(primitive && primitive != MeshPrimitive::Lines) {
-                    Error() << "Trade::ObjImporter::mesh(): mixed primitive" << *primitive << "and" << MeshPrimitive::Lines;
+                    Error{} << "Trade::ObjImporter::mesh(): mixed primitive" << *primitive << "and" << MeshPrimitive::Lines;
                     return {};
                 }
                 if(i < 2 || contents) {
-                    Error() << "Trade::ObjImporter::mesh(): expected exactly 2 position index tuples for a line, got" << line.suffix(keywordEnd.end());
+                    Error{} << "Trade::ObjImporter::mesh(): expected exactly 2 position index tuples for a line, got" << line.suffix(keywordEnd.end());
                     return {};
                 }
 
@@ -485,11 +485,11 @@ Containers::Optional<MeshData> ObjImporter::doMesh(const UnsignedInt id, Unsigne
             /* Faces */
             } else if(keyword == "f") {
                 if(primitive && primitive != MeshPrimitive::Triangles) {
-                    Error() << "Trade::ObjImporter::mesh(): mixed primitive" << *primitive << "and" << MeshPrimitive::Triangles;
+                    Error{} << "Trade::ObjImporter::mesh(): mixed primitive" << *primitive << "and" << MeshPrimitive::Triangles;
                     return {};
                 }
                 if(i < 3 || contents) {
-                    Error() << "Trade::ObjImporter::mesh(): expected 3 or 4 position index tuples for a face, got" << line.suffix(keywordEnd.end());
+                    Error{} << "Trade::ObjImporter::mesh(): expected 3 or 4 position index tuples for a face, got" << line.suffix(keywordEnd.end());
                     return {};
                 }
 
@@ -534,29 +534,29 @@ Containers::Optional<MeshData> ObjImporter::doMesh(const UnsignedInt id, Unsigne
 
     /* There should be at least indexed position data */
     if(positions.isEmpty() || indices.isEmpty()) {
-        Error() << "Trade::ObjImporter::mesh(): incomplete position data";
+        Error{} << "Trade::ObjImporter::mesh(): incomplete position data";
         return {};
     }
 
     /* If there are index data, there should be also vertex data (and also the other way) */
     if(textureCoordinates.isEmpty() != (textureCoordinateIndexCount == 0)) {
-        Error() << "Trade::ObjImporter::mesh(): incomplete texture coordinate data";
+        Error{} << "Trade::ObjImporter::mesh(): incomplete texture coordinate data";
         return {};
     }
     if(normals.isEmpty() != (normalIndexCount == 0)) {
-        Error() << "Trade::ObjImporter::mesh(): incomplete normal data";
+        Error{} << "Trade::ObjImporter::mesh(): incomplete normal data";
         return {};
     }
 
     /* All index arrays should have the same length */
     if(textureCoordinateIndexCount && textureCoordinateIndexCount != indices.size()) {
         CORRADE_INTERNAL_ASSERT(textureCoordinateIndexCount < indices.size());
-        Error() << "Trade::ObjImporter::mesh(): some texture coordinate indices are missing";
+        Error{} << "Trade::ObjImporter::mesh(): some texture coordinate indices are missing";
         return {};
     }
     if(normalIndexCount && normalIndexCount != indices.size()) {
         CORRADE_INTERNAL_ASSERT(normalIndexCount < indices.size());
-        Error() << "Trade::ObjImporter::mesh(): some normal indices are missing";
+        Error{} << "Trade::ObjImporter::mesh(): some normal indices are missing";
         return {};
     }
 

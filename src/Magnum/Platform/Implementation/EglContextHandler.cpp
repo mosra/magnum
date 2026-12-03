@@ -46,7 +46,7 @@ VisualId EglContextHandler::getVisualId(EGLNativeDisplayType nativeDisplay) {
     /* Initialize */
     display = eglGetDisplay(nativeDisplay);
     if(!eglInitialize(display, nullptr, nullptr)) {
-        Error() << "Cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
 
@@ -56,7 +56,7 @@ VisualId EglContextHandler::getVisualId(EGLNativeDisplayType nativeDisplay) {
     EGLenum api = EGL_OPENGL_ES_API;
     #endif
     if(!eglBindAPI(api)) {
-        Error() << "Cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
 
@@ -77,19 +77,19 @@ VisualId EglContextHandler::getVisualId(EGLNativeDisplayType nativeDisplay) {
     };
     EGLint configCount;
     if(!eglChooseConfig(display, attribs, &config, 1, &configCount)) {
-        Error() << "Cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
 
     if(!configCount) {
-        Error() << "No matching EGL visual config available";
+        Error{} << "No matching EGL visual config available";
         std::exit(1);
     }
 
     /* Get visual ID */
     EGLint visualId;
     if(!eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &visualId)) {
-        Error() << "Cannot get native visual ID:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Cannot get native visual ID:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
 
@@ -138,11 +138,11 @@ void EglContextHandler::createContext(const AbstractXApplication::GLConfiguratio
     #endif
 
     if(!(context = eglCreateContext(display, config, EGL_NO_CONTEXT, attributes))) {
-        Error() << "Cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
     if(!(surface = eglCreateWindowSurface(display, config, window, nullptr))) {
-        Error() << "Cannot create window surface:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Cannot create window surface:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
 

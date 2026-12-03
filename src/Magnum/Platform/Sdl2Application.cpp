@@ -643,7 +643,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
            real SDL_WINDOW_* flag but a fake value, clear it from the set. */
         SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags() & ~Configuration::Flag::Contextless)|Uint32(configuration.windowFlags()));
     if(!window) {
-        Error() << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
         return false;
     }
 
@@ -690,7 +690,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
 
     SDL_Surface* const surface = SDL_SetVideoMode(scaledWindowSize.x(), scaledWindowSize.y(), 24, flags);
     if(!surface) {
-        Error() << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         return false;
     }
     #endif
@@ -830,7 +830,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
            created, such as together with Flag::Contextless */
         SDL_WINDOW_HIDDEN|SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags()|Configuration::Flag::OpenGL)|Uint32(configuration.windowFlags()));
     if(!window) {
-        Error() << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
         return false;
     }
 
@@ -866,7 +866,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     )) {
         /* Don't print any warning when doing the workaround, because the bug
            will be there probably forever */
-        if(!glContext) Warning()
+        if(!glContext) Warning{}
             << "Platform::Sdl2Application::tryCreate(): cannot create core context:"
             << SDL_GetError() << "(falling back to compatibility context)";
         else SDL_GL_DeleteContext(glContext);
@@ -899,7 +899,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
             /* Flag::OpenGL set implicitly, same as above */
             SDL_WINDOW_HIDDEN|SDL_WINDOW_ALLOW_HIGHDPI|Uint32(configuration.flags()|Configuration::Flag::OpenGL)|Uint32(configuration.windowFlags()))))
         {
-            Error() << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
+            Error{} << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
             return false;
         }
 
@@ -910,7 +910,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
 
     /* Cannot create context (or fallback compatibility context on desktop) */
     if(!glContext) {
-        Error() << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         SDL_DestroyWindow(window);
         return false;
     }
@@ -969,7 +969,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
 
     SDL_Surface* const surface = SDL_SetVideoMode(scaledWindowSize.x(), scaledWindowSize.y(), 24, flags);
     if(!surface) {
-        Error() << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         return false;
     }
     #endif
@@ -1160,7 +1160,7 @@ Int Sdl2Application::swapInterval() const {
 
 bool Sdl2Application::setSwapInterval(const Int interval) {
     if(SDL_GL_SetSwapInterval(interval) == -1) {
-        Error() << "Platform::Sdl2Application::setSwapInterval(): cannot set swap interval:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::setSwapInterval(): cannot set swap interval:" << SDL_GetError();
         _flags &= ~Flag::VSyncEnabled;
         return false;
     }
@@ -1169,7 +1169,7 @@ bool Sdl2Application::setSwapInterval(const Int interval) {
        which is a valid case */
     const Int actualInterval = SDL_GL_GetSwapInterval();
     if(actualInterval != interval && !(interval == 1 && actualInterval == -1)) {
-        Error() << "Platform::Sdl2Application::setSwapInterval(): swap interval setting ignored by the driver:" << SDL_GetError();
+        Error{} << "Platform::Sdl2Application::setSwapInterval(): swap interval setting ignored by the driver:" << SDL_GetError();
         _flags &= ~Flag::VSyncEnabled;
         return false;
     }

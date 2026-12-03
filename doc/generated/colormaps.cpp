@@ -42,7 +42,7 @@ int main() {
     PluginManager::Manager<Trade::AbstractImageConverter> converterManager;
     Containers::Pointer<Trade::AbstractImageConverter> converter = converterManager.loadAndInstantiate("PngImageConverter");
     if(!converter) {
-        Error() << "Cannot load image converter plugin";
+        Error{} << "Cannot load image converter plugin";
         return 1;
     }
 

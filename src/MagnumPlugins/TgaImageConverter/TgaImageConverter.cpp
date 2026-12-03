@@ -255,7 +255,7 @@ Containers::Optional<Containers::Array<char>> TgaImageConverter::doConvertToData
             header.imageType = 3;
             break;
         default:
-            Error() << "Trade::TgaImageConverter::convertToData(): unsupported pixel format" << image.format();
+            Error{} << "Trade::TgaImageConverter::convertToData(): unsupported pixel format" << image.format();
             return {};
     }
     header.bpp = pixelSize*8;

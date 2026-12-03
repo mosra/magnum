@@ -1005,7 +1005,7 @@ bool AbstractImageConverter::doConvertToFile(const ImageView1D& image, const Con
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1040,7 +1040,7 @@ bool AbstractImageConverter::doConvertToFile(const ImageView2D& image, const Con
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1081,7 +1081,7 @@ bool AbstractImageConverter::doConvertToFile(const ImageView3D& image, const Con
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1116,7 +1116,7 @@ bool AbstractImageConverter::doConvertToFile(const CompressedImageView1D& image,
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1151,7 +1151,7 @@ bool AbstractImageConverter::doConvertToFile(const CompressedImageView2D& image,
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1192,7 +1192,7 @@ bool AbstractImageConverter::doConvertToFile(const CompressedImageView3D& image,
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1243,7 +1243,7 @@ bool AbstractImageConverter::doConvertToFile(const Containers::ArrayView<const I
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1276,7 +1276,7 @@ bool AbstractImageConverter::doConvertToFile(const Containers::ArrayView<const I
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1309,7 +1309,7 @@ bool AbstractImageConverter::doConvertToFile(const Containers::ArrayView<const I
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1342,7 +1342,7 @@ bool AbstractImageConverter::doConvertToFile(const Containers::ArrayView<const C
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1375,7 +1375,7 @@ bool AbstractImageConverter::doConvertToFile(const Containers::ArrayView<const C
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 
@@ -1408,7 +1408,7 @@ bool AbstractImageConverter::doConvertToFile(const Containers::ArrayView<const C
         return false;
 
     if(!Utility::Path::write(filename, *data)) {
-        Error() << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
+        Error{} << "Trade::AbstractImageConverter::convertToFile(): cannot write to file" << filename;
         return false;
     }
 

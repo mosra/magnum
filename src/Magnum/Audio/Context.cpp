@@ -230,7 +230,7 @@ bool Context::tryCreate(const Configuration& configuration) {
     /* Open the device */
     const ALCchar* const deviceSpecifier = configuration.deviceSpecifier().isEmpty() ? alcGetString(nullptr, ALC_DEFAULT_DEVICE_SPECIFIER) : configuration.deviceSpecifier().data();
     if(!(_device = alcOpenDevice(deviceSpecifier))) {
-        Error() << "Audio::Context: cannot open sound device" << deviceSpecifier;
+        Error{} << "Audio::Context: cannot open sound device" << deviceSpecifier;
         return false;
     }
 
@@ -275,11 +275,11 @@ bool Context::tryCreate(const Configuration& configuration) {
     _context = alcCreateContext(_device, attributes);
     #else
     if(last != 0)
-        Warning() << "Audio::Context::tryCreateContext(): specifying attributes is not supported with Emscripten, ignoring";
+        Warning{} << "Audio::Context::tryCreateContext(): specifying attributes is not supported with Emscripten, ignoring";
     _context = alcCreateContext(_device, nullptr);
     #endif
     if(!_context) {
-        Error() << "Audio::Context: cannot create context:" << alcErrorString(alcGetError(_device));
+        Error{} << "Audio::Context: cannot create context:" << alcErrorString(alcGetError(_device));
         return false;
     }
 

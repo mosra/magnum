@@ -279,7 +279,7 @@ bool AbstractImporter::openFile(const Containers::StringView filename) {
               taken in that case) */
         const Containers::Optional<Containers::ArrayView<const char>> data = _fileCallback(filename, InputFileCallbackPolicy::LoadTemporary, _fileCallbackUserData);
         if(!data) {
-            Error() << "Trade::AbstractImporter::openFile(): cannot open file" << filename;
+            Error{} << "Trade::AbstractImporter::openFile(): cannot open file" << filename;
             return isOpened();
         }
         /** @todo it might be useful to use LoadPermanent and DataFlag::Owned
@@ -305,7 +305,7 @@ void AbstractImporter::doOpenFile(const Containers::StringView filename) {
     if(_fileCallback) {
         const Containers::Optional<Containers::ArrayView<const char>> data = _fileCallback(filename, InputFileCallbackPolicy::LoadTemporary, _fileCallbackUserData);
         if(!data) {
-            Error() << "Trade::AbstractImporter::openFile(): cannot open file" << filename;
+            Error{} << "Trade::AbstractImporter::openFile(): cannot open file" << filename;
             return;
         }
         doOpenData(Containers::Array<char>{const_cast<char*>(data->data()), data->size(), Implementation::nonOwnedArrayDeleter}, {});
@@ -315,7 +315,7 @@ void AbstractImporter::doOpenFile(const Containers::StringView filename) {
     } else {
         Containers::Optional<Containers::Array<char>> data = Utility::Path::read(filename);
         if(!data) {
-            Error() << "Trade::AbstractImporter::openFile(): cannot open file" << filename;
+            Error{} << "Trade::AbstractImporter::openFile(): cannot open file" << filename;
             return;
         }
 

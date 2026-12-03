@@ -280,7 +280,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 };
 
                 if(!RegisterClassW(&wc)) {
-                    Error() << "Platform::WindowlessWglContext: cannot create window class:" << GetLastError();
+                    Error{} << "Platform::WindowlessWglContext: cannot create window class:" << GetLastError();
                     return;
                 }
             }
@@ -300,7 +300,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         }
 
         if(!eglInitialize(_display, nullptr, nullptr)) {
-            Error() << "Platform::WindowlessEglApplication::tryCreateContext(): cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
+            Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
             return;
         }
     }
@@ -313,7 +313,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         #endif
         ;
     if(!eglBindAPI(api)) {
-        Error() << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
         return;
     }
 
@@ -336,12 +336,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     EGLConfig config;
     EGLint configCount;
     if(!eglChooseConfig(_display, attribs, &config, 1, &configCount)) {
-        Error() << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
         return;
     }
 
     if(!configCount) {
-        Error() << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
+        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
         return;
     }
 
@@ -515,14 +515,14 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
         /* Revert back the old context */
         if(!eglMakeCurrent(_display, currentSurface, currentReadSurface, currentContext)) {
-            Error() << "Platform::WindowlessEglContext: cannot make the previous context current";
+            Error{} << "Platform::WindowlessEglContext: cannot make the previous context current";
             return;
         }
     }
     #endif
 
     if(!_context) {
-        Error() << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
         return;
     }
 
@@ -531,7 +531,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
        a surface */
     /** @todo investigate if this is still needed */
     if(!(_surface = eglCreateWindowSurface(_display, config, _window, nullptr)))
-        Error() << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
 
     #elif defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL)
     /* Android Emulator can run with a SwiftShader GPU and thus needs some of
@@ -652,7 +652,7 @@ bool WindowlessEglContext::makeCurrent() {
         return true;
     #endif
 
-    Error() << "Platform::WindowlessEglApplication::makeCurrent(): cannot make context current:" << Implementation::eglErrorString(eglGetError());
+    Error{} << "Platform::WindowlessEglApplication::makeCurrent(): cannot make context current:" << Implementation::eglErrorString(eglGetError());
     return false;
 }
 
@@ -660,7 +660,7 @@ bool WindowlessEglContext::release() {
     if(eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT))
         return true;
 
-    Error() << "Platform::WindowlessEglApplication::release(): cannot release current context:" << Implementation::eglErrorString(eglGetError());
+    Error{} << "Platform::WindowlessEglApplication::release(): cannot release current context:" << Implementation::eglErrorString(eglGetError());
     return false;
 }
 

@@ -183,7 +183,7 @@ int DistanceFieldConverter::exec() {
     /* Open input file */
     Containers::Optional<Trade::ImageData2D> image;
     if(!importer->openFile(args.value("input")) || !(image = importer->image2D(0))) {
-        Error() << "Cannot open file" << args.value("input");
+        Error{} << "Cannot open file" << args.value("input");
         return 3;
     }
 
@@ -212,7 +212,7 @@ int DistanceFieldConverter::exec() {
     else if(image->format() == PixelFormat::RGBA8Unorm)
         internalFormat = GL::TextureFormat::RGBA8;
     else {
-        Error() << "Unsupported image format" << image->format();
+        Error{} << "Unsupported image format" << image->format();
         return 4;
     }
 
@@ -238,14 +238,14 @@ int DistanceFieldConverter::exec() {
     CORRADE_INTERNAL_ASSERT(GL::Renderer::error() == GL::Renderer::Error::NoError);
 
     /* Do it */
-    Debug() << "Converting image of size" << image->size() << "to distance field...";
+    Debug{} << "Converting image of size" << image->size() << "to distance field...";
     TextureTools::DistanceFieldGL{args.value<UnsignedInt>("radius")}(input, output, rectangle, image->size());
 
     /* Save image */
     Image2D result{PixelFormat::R8Unorm};
     framebuffer.read(rectangle, result);
     if(!converter->convertToFile(result, args.value("output"))) {
-        Error() << "Cannot save file" << args.value("output");
+        Error{} << "Cannot save file" << args.value("output");
         return 5;
     }
 

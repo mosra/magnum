@@ -194,14 +194,14 @@ int FontConverter::exec() {
 
     /* Open font */
     if(!font->openFile(args.value("input"), args.value<Float>("font-size"))) {
-        Error() << "Cannot open font" << args.value("input");
+        Error{} << "Cannot open font" << args.value("input");
         return 3;
     }
 
     /* Create distance field glyph cache if radius is specified */
     Containers::Pointer<Text::GlyphCacheGL> cache;
     if(!args.value<Vector2i>("output-size").isZero()) {
-        Debug() << "Populating distance field glyph cache...";
+        Debug{} << "Populating distance field glyph cache...";
 
         cache.emplace<Text::DistanceFieldGlyphCacheGL>(
             args.value<Vector2i>("atlas-size"),
@@ -210,7 +210,7 @@ int FontConverter::exec() {
 
     /* Otherwise use normal cache */
     } else {
-        Debug() << "Zero-size distance field output specified, populating normal glyph cache...";
+        Debug{} << "Zero-size distance field output specified, populating normal glyph cache...";
 
         cache.emplace<Text::GlyphCacheGL>(PixelFormat::R8Unorm, args.value<Vector2i>("atlas-size"));
     }
@@ -218,15 +218,15 @@ int FontConverter::exec() {
     /* Fill the cache */
     font->fillGlyphCache(*cache, args.value("characters"));
 
-    Debug() << "Converting font...";
+    Debug{} << "Converting font...";
 
     /* Convert the font */
     if(!converter->exportFontToFile(*font, *cache, args.value("output"), args.value("characters"))) {
-        Error() << "Cannot export font to" << args.value("output");
+        Error{} << "Cannot export font to" << args.value("output");
         std::exit(1);
     }
 
-    Debug() << "Done.";
+    Debug{} << "Done.";
 
     return 0;
 }

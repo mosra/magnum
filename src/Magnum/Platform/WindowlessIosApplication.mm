@@ -50,7 +50,7 @@ WindowlessIosContext::WindowlessIosContext(const Configuration&, GLContext*) {
         #endif
         ]))
     {
-        Error() << "Platform::WindowlessIosContext(): cannot create EAGL context";
+        Error{} << "Platform::WindowlessIosContext(): cannot create EAGL context";
     }
 }
 
@@ -72,7 +72,7 @@ bool WindowlessIosContext::makeCurrent() {
     if([EAGLContext setCurrentContext:_context])
         return true;
 
-    Error() << "Platform::WindowlessIosContext::makeCurrent(): cannot make context current";
+    Error{} << "Platform::WindowlessIosContext::makeCurrent(): cannot make context current";
     return false;
 }
 
@@ -80,7 +80,7 @@ bool WindowlessIosContext::release() {
     if([EAGLContext setCurrentContext:nil])
         return true;
 
-    Error() << "Platform::WindowlessIosContext::release(): cannot release current context";
+    Error{} << "Platform::WindowlessIosContext::release(): cannot release current context";
     return false;
 }
 

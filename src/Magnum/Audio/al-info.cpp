@@ -132,11 +132,11 @@ int main(const int argc, const char* const* const argv) {
         .addSkippedPrefix("magnum", "engine-specific options")
         .parse(argc, argv);
 
-    Debug() << "";
-    Debug() << "  +---------------------------------------------------------+";
-    Debug() << "  |   Information about Magnum engine OpenAL capabilities   |";
-    Debug() << "  +---------------------------------------------------------+";
-    Debug() << "";
+    Debug{} << "";
+    Debug{} << "  +---------------------------------------------------------+";
+    Debug{} << "  |   Information about Magnum engine OpenAL capabilities   |";
+    Debug{} << "  +---------------------------------------------------------+";
+    Debug{} << "";
 
     Audio::Context::Configuration configuration;
     configuration
@@ -150,10 +150,10 @@ int main(const int argc, const char* const* const argv) {
             Audio::Context::Configuration::Hrtf::Disabled);
 
     Audio::Context c{configuration, argc, argv};
-    Debug() << "Available devices:";
+    Debug{} << "Available devices:";
     for(const auto& device: Audio::Context::deviceSpecifierStrings())
-        Debug() << "   " << device;
-    Debug() << "Current device:" << c.deviceSpecifierString() << Debug::newline;
+        Debug{} << "   " << device;
+    Debug{} << "Current device:" << c.deviceSpecifierString() << Debug::newline;
 
     Debug{} << "Frequency:" << c.frequency() << "Hz";
     {
@@ -167,7 +167,7 @@ int main(const int argc, const char* const* const argv) {
     Debug{} << "Refresh rate:" << c.refreshRate() << "Hz" << Debug::newline;
 
     if(args.isSet("extension-strings")) {
-        Debug() << "Extension strings:";
+        Debug{} << "Extension strings:";
         /* Because printing all extensions on a single line isn't helpful. */
         for(Containers::StringView e: c.extensionStrings())
             Debug{} << "   " << e;
@@ -177,7 +177,7 @@ int main(const int argc, const char* const* const argv) {
     if(args.isSet("short"))
         return 0;
 
-    Debug() << "Vendor extension support:";
+    Debug{} << "Vendor extension support:";
     for(const auto& extension: Audio::Extension::extensions()) {
         std::string extensionName = extension.string();
         Debug d;
