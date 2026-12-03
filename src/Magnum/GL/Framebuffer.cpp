@@ -151,6 +151,20 @@ void Framebuffer::createImplementationDSA(Framebuffer& self) {
     glCreateFramebuffers(1, &self._id);
     self._flags |= ObjectFlag::Created;
 }
+
+#ifdef CORRADE_TARGET_WINDOWS
+void Framebuffer::createImplementationIntelWindows(Framebuffer& self) {
+    createImplementationDefault(self);
+    /* With "intel-windows-dsa-framebuffer-creation-leaks-renderbuffers" the
+       DSA creation causes leaks so we better not use it. However, the rest of
+       the codepaths are DSA, assuming the framebuffer got created already, so
+       make sure it's actually created at this point. A different option would
+       be to call this function in every *ImplementationDSA() but that's an
+       obvious maintenance nightmare, as we cannot easily ensure that all such
+       codepaths are appropriately tested. */
+    self.createIfNotAlready();
+}
+#endif
 #endif
 
 Framebuffer::~Framebuffer() {

@@ -465,6 +465,15 @@ constexpr Containers::StringView KnownWorkarounds[]{
    Generic error again (driver version 27). Because this is impossible to
    prevent, the extension is completely disabled on all Intel Windows drivers. */
 "intel-windows-explicit-uniform-location-is-less-explicit-than-you-hoped"_s,
+
+/* Calling Renderbuffer::setStorage() while a DSA-created framebuffer is
+   currently bound for drawing leaks the attachments on Intel Windows drivers
+   31.0.101.2145 but also 26.20, so likely just any. Can be prevented either by
+   making sure no framebuffer is bound for drawing during setStorage(), or by
+   not using the DSA glCreateFramebuffers(). See
+   FramebufferGLTest::storageWhileFramebufferBoundLeaksIntelWindows() for a
+   repro case. */
+"intel-windows-dsa-framebuffer-creation-leaks-renderbuffers"_s,
 #endif
 
 #ifndef MAGNUM_TARGET_GLES

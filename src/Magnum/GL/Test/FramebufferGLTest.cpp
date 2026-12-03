@@ -62,6 +62,11 @@
 #include "Magnum/GL/RectangleTexture.h"
 #endif
 
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+#include <Corrade/Containers/Optional.h>
+#include <Corrade/Utility/System.h>
+#endif
+
 namespace Magnum { namespace GL { namespace Test { namespace {
 
 struct FramebufferGLTest: OpenGLTester {
@@ -117,6 +122,9 @@ struct FramebufferGLTest: OpenGLTester {
     #endif
     #if !defined(MAGNUM_TARGET_GLES2) || !defined(MAGNUM_TARGET_WEBGL)
     void attachOnReadBindingIgnoresClearChrome();
+    #endif
+    #if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+    void storageWhileFramebufferBoundLeaksIntelWindows();
     #endif
     void detach();
 
@@ -246,6 +254,33 @@ const struct {
 };
 #endif
 
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+const struct {
+    const char* name;
+    bool drawBinding;
+    bool texture;
+    bool multisampled;
+} StorageWhileFramebufferBoundLeaksIntelWindowsData[]{
+    {"draw binding, renderbuffer",
+        true, false, false},
+    /* Only draw binding leaks, not read binding. But testing it as well just
+       to catch a case where the leak would regress further. */
+    {"read binding, renderbuffer",
+        false, false, false},
+    /* Both regular and multisampled storage leaks */
+    {"draw binding, multisampled renderbuffer",
+        true, false, true},
+    {"read binding, multisampled renderbuffer",
+        false, false, true},
+    /* Only renderbuffer storage leaks, not the texture. But testing it as well
+       just to catch a case where the leak would regress further. */
+    {"draw binding, texture",
+        true, true, false},
+    {"read binding, texture",
+        false, true, false},
+};
+#endif
+
 #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
 const struct {
     const char* name;
@@ -338,6 +373,11 @@ FramebufferGLTest::FramebufferGLTest() {
     #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
     addInstancedTests({&FramebufferGLTest::attachOnReadBindingIgnoresClearChrome},
         Containers::arraySize(AttachOnReadBindingIgnoresClearChromeData));
+    #endif
+
+    #if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+    addInstancedTests({&FramebufferGLTest::storageWhileFramebufferBoundLeaksIntelWindows},
+        Containers::arraySize(StorageWhileFramebufferBoundLeaksIntelWindowsData));
     #endif
 
     addTests({&FramebufferGLTest::detach,
@@ -1331,6 +1371,95 @@ void FramebufferGLTest::attachOnReadBindingIgnoresClearChrome() {
     /* With the bug present, the clear is ignored with no GL error, resulting
        in #13371337 being read here instead of #feedbeef */
     CORRADE_COMPARE(color, 0xfeedbeef_rgba);
+}
+#endif
+
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+void FramebufferGLTest::storageWhileFramebufferBoundLeaksIntelWindows() {
+    auto&& data = StorageWhileFramebufferBoundLeaksIntelWindowsData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    if(!Context::current().isExtensionSupported<Extensions::ARB::framebuffer_object>())
+        CORRADE_SKIP(Extensions::ARB::framebuffer_object::string() << "is not supported.");
+
+    /* Repro case for framebuffer leaks on Intel Windows drivers worked around
+       with "intel-windows-dsa-framebuffer-creation-leaks-renderbuffers".
+       Enabled on Windows only because Utility::System::memoryUsage() doesn't
+       seem to track the memory allocated for an Intel iGPU on Mesa + Linux.
+       Furthermore, with dGPUs the test will also not show any memory use
+       increase after the first iteration. */
+
+    GL::Renderer::finish();
+    Containers::Optional<Utility::System::MemoryUsage> before = Utility::System::memoryUsage();
+    CORRADE_VERIFY(before);
+
+    Containers::Optional<Utility::System::MemoryUsage> after;
+    for(std::size_t i = 0; i != 20; ++i) {
+        CORRADE_ITERATION(i);
+
+        /* Make sure the driver finishes all resource cleanup from a previous
+           iteration. Without this, the allocations may pile up and the final
+           memory use isn't as predictable, especially between running the
+           individual instanced cases. */
+        GL::Renderer::finish();
+
+        /* A framebuffer that gets subsequently bound for drawing */
+        GL::Renderbuffer color;
+        color.setStorage(RenderbufferFormat::RGBA8, {32, 32});
+        GL::Framebuffer framebuffer{{{}, {32, 32}}};
+        framebuffer.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, color);
+
+        /* A renderbuffer to be used by a second framebuffer. Testing also with
+           a texture, where the leak doesn't happen. */
+        GL::Renderbuffer renderbuffer{NoCreate};
+        GL::Texture2D texture{NoCreate};
+        if(data.texture)
+            texture = GL::Texture2D{};
+        else
+            renderbuffer = GL::Renderbuffer{};
+
+        /* Explicitly bind the framebuffer either for drawing or reading (by
+           performing a read). The draw binding causes the allocation in a
+           subsequent setStorage() to leak after the renderbuffer is
+           destructed, but only if the framebuffer was created using DSA. The
+           read binding doesn't leak, but testing it as well just to be
+           sure. */
+        if(data.drawBinding)
+            framebuffer.bind();
+        else
+            framebuffer.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+
+        /* Both regular and multisample renderbuffer storage leaks, testing
+           both; texture doesn't leak */
+        if(data.texture)
+            texture.setStorage(1, TextureFormat::RGBA8, {1024, 1024});
+        else if(data.multisampled)
+            renderbuffer.setStorageMultisample(1, RenderbufferFormat::RGBA8, {1024, 1024});
+        else
+            renderbuffer.setStorage(RenderbufferFormat::RGBA8, {1024, 1024});
+
+        MAGNUM_VERIFY_NO_GL_ERROR();
+
+        /* Query memory usage after the first iteration for diagnostic
+           purposes. Conversely to delayed frees above, here the driver might
+           be delaying the *allocation*, so again force it to finish first. */
+        if(i == 0) {
+            GL::Renderer::finish();
+            after = Utility::System::memoryUsage();
+            CORRADE_VERIFY(after);
+        }
+    }
+
+    /* After destructing everything there could still be some extra state for
+       some framebuffers lying around, but not for all 20 of them. The driver
+       might again be delaying the cleanup, so force it to finish before. */
+    GL::Renderer::finish();
+    Containers::Optional<Utility::System::MemoryUsage> finally = Utility::System::memoryUsage();
+    CORRADE_VERIFY(finally);
+    CORRADE_INFO("Memory usage before:" << before->virtualSize()/1024 << "kB, after first:" << after->virtualSize()/1024 << Debug::nospace << ", finally:" << finally->virtualSize()/1024);
+    CORRADE_COMPARE_WITH(finally->virtualSize(),
+        before->virtualSize(),
+        TestSuite::Compare::around(1024*1024));
 }
 #endif
 

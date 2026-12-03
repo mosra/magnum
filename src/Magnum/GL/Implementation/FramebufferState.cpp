@@ -56,7 +56,6 @@ FramebufferState::FramebufferState(Context& context, Containers::StaticArrayView
         extensions[Extensions::ARB::direct_state_access::Index] =
                    Extensions::ARB::direct_state_access::string();
 
-        createImplementation = &Framebuffer::createImplementationDSA;
         createRenderbufferImplementation = &Renderbuffer::createImplementationDSA;
 
         checkStatusImplementation = &AbstractFramebuffer::checkStatusImplementationDSA;
@@ -74,7 +73,6 @@ FramebufferState::FramebufferState(Context& context, Containers::StaticArrayView
     } else
     #endif
     {
-        createImplementation = &Framebuffer::createImplementationDefault;
         createRenderbufferImplementation = &Renderbuffer::createImplementationDefault;
 
         checkStatusImplementation = &AbstractFramebuffer::checkStatusImplementationDefault;
@@ -98,6 +96,27 @@ FramebufferState::FramebufferState(Context& context, Containers::StaticArrayView
         #endif
 
         renderbufferStorageImplementation = &Renderbuffer::storageImplementationDefault;
+    }
+
+    #ifndef MAGNUM_TARGET_GLES
+    /* DSA/non-DSA create implementation and related workarounds */
+    if(context.isExtensionSupported<Extensions::ARB::direct_state_access>()) {
+        extensions[Extensions::ARB::direct_state_access::Index] =
+                   Extensions::ARB::direct_state_access::string();
+
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(context.detectedDriver() >= Context::DetectedDriver::IntelWindows && !context.isDriverWorkaroundDisabled("intel-windows-dsa-framebuffer-creation-leaks-renderbuffers"_s)) {
+            createImplementation = &Framebuffer::createImplementationIntelWindows;
+        } else
+        #endif
+        {
+            createImplementation = &Framebuffer::createImplementationDSA;
+        }
+
+    } else
+    #endif
+    {
+        createImplementation = &Framebuffer::createImplementationDefault;
     }
 
     /* DSA/non-DSA implementation for attachments, as on ES and WebGL this
