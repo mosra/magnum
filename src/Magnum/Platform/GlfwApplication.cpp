@@ -1110,10 +1110,14 @@ int GlfwApplication::exec() {
 bool GlfwApplication::mainLoopIteration() {
     /* If exit was requested directly in the constructor, exit immediately
        without calling anything else */
-    if(_flags & Flag::Exit || glfwWindowShouldClose(_window))
+    if(_flags & Flag::Exit)
         return false;
 
     CORRADE_ASSERT(_window, "Platform::GlfwApplication::mainLoopIteration(): no window opened", {});
+
+    /* If the window got opened but a close is requested, exit as well */
+    if(glfwWindowShouldClose(_window))
+        return false;
 
     /*
         If callbacks are not set up yet, do that. Can't be done inside
