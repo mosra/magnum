@@ -630,7 +630,6 @@ bool GlfwApplication::tryCreate(const Configuration& configuration) {
     _window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
     if(!_window) {
         Error() << "Platform::GlfwApplication::tryCreate(): cannot create window";
-        glfwTerminate();
         return false;
     }
 
