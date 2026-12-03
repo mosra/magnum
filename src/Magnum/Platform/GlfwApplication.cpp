@@ -627,8 +627,8 @@ bool GlfwApplication::tryCreate(const Configuration& configuration) {
     /* Create the window. The title is internally stored as a
        Containers::String so it should be null-terminated always. */
     CORRADE_INTERNAL_ASSERT(configuration.title().flags() & Containers::StringViewFlag::NullTerminated);
-    _window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
-    if(!_window) {
+    GLFWwindow* const window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
+    if(!window) {
         Error() << "Platform::GlfwApplication::tryCreate(): cannot create window";
         return false;
     }
@@ -636,13 +636,18 @@ bool GlfwApplication::tryCreate(const Configuration& configuration) {
     /* Proceed with configuring other stuff that couldn't be done with window
        hints */
     if(configuration.windowFlags() >= WindowFlag::Minimized)
-        glfwIconifyWindow(_window);
+        glfwIconifyWindow(window);
     #ifdef MAGNUM_BUILD_DEPRECATED
     CORRADE_IGNORE_DEPRECATED_PUSH
-    glfwSetInputMode(_window, GLFW_CURSOR, Int(configuration.cursorMode()));
+    glfwSetInputMode(window, GLFW_CURSOR, Int(configuration.cursorMode()));
     CORRADE_IGNORE_DEPRECATED_POP
     #endif
 
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a tryCreate() failure would result in _window
+       etc. set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_window);
+    _window = window;
     return true;
 }
 
@@ -739,8 +744,15 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     /* The title is internally stored as a Containers::String so it should be
        null-terminated always */
     CORRADE_INTERNAL_ASSERT(configuration.title().flags() & Containers::StringViewFlag::NullTerminated);
-    if((_window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr)))
-        glfwMakeContextCurrent(_window);
+    GLFWwindow*
+    #ifndef MAGNUM_TARGET_GLES
+    /*mutable*/
+    #else
+    const
+    #endif
+    window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
+    if(window)
+        glfwMakeContextCurrent(window);
 
     #ifndef MAGNUM_TARGET_GLES
     /* Fall back to (forward compatible) GL 2.1, if version is not
@@ -752,7 +764,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     #ifndef CORRADE_TARGET_APPLE
     Containers::StringView vendorString;
     #endif
-    if(glConfiguration.version() == GL::Version::None && (!_window
+    if(glConfiguration.version() == GL::Version::None && (!window
         #ifndef CORRADE_TARGET_APPLE
         /* Sorry about the UGLY code, HOPEFULLY THERE WON'T BE MORE WORKAROUNDS */
         || (vendorString = reinterpret_cast<const char*>(glGetString(GL_VENDOR)),
@@ -766,9 +778,9 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     )) {
         /* Don't print any warning when doing the workaround, because the bug
            will be there probably forever */
-        if(!_window) Warning{}
+        if(!window) Warning{}
             << "Platform::GlfwApplication::tryCreate(): cannot create a window with core OpenGL context, falling back to compatibility context";
-        else glfwDestroyWindow(_window);
+        else glfwDestroyWindow(window);
 
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
@@ -780,11 +792,11 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
 
         /* StringViewFlag::NullTerminated asserted above already, internally
            it's stored as a Containers::String so it should be always */
-        _window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
+        window = glfwCreateWindow(scaledWindowSize.x(), scaledWindowSize.y(), configuration.title().data(), monitor, nullptr);
     }
     #endif
 
-    if(!_window) {
+    if(!window) {
         Error() << "Platform::GlfwApplication::tryCreate(): cannot create a window with OpenGL context";
         return false;
     }
@@ -793,16 +805,16 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
        hints */
     #ifdef MAGNUM_BUILD_DEPRECATED
     CORRADE_IGNORE_DEPRECATED_PUSH
-    glfwSetInputMode(_window, GLFW_CURSOR, Int(configuration.cursorMode()));
+    glfwSetInputMode(window, GLFW_CURSOR, Int(configuration.cursorMode()));
     CORRADE_IGNORE_DEPRECATED_POP
     #endif
 
     /* If exit() was called before the window got created, be sure to propagate
        it */
-    glfwSetWindowShouldClose(_window, !!(_flags & Flag::Exit));
+    glfwSetWindowShouldClose(window, !!(_flags & Flag::Exit));
 
     /* Make the final context current */
-    glfwMakeContextCurrent(_window);
+    glfwMakeContextCurrent(window);
 
     /* On Wayland GLFW has an incorrect initial viewport without scaling
        applied. Ask for the workaround status before actually creating the
@@ -815,8 +827,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
 
     /* Destroy everything when the Magnum context creation fails */
     if(!_context->tryCreate(glConfiguration)) {
-        glfwDestroyWindow(_window);
-        _window = nullptr;
+        glfwDestroyWindow(window);
         return false;
     }
 
@@ -824,7 +835,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
        apparently causes a minimized window to get restored, so perform the
        minimization only after this step, not before. */
     if(!(configuration.windowFlags() & WindowFlag::Hidden)) {
-        glfwShowWindow(_window);
+        glfwShowWindow(window);
         /* Patch the Wayland viewport now that the framebuffer size is known.
            Can't do that directly through glViewport() because that would make
            the value cached in the state tracker outdated. Additionally have to
@@ -838,14 +849,18 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
         #if defined(CORRADE_TARGET_UNIX) && !defined(CORRADE_TARGET_APPLE)
         if(patchViewportSize) {
             GL::defaultFramebuffer.setViewport({{}, framebufferSize()});
-            glfwSwapBuffers(_window);
+            glfwSwapBuffers(window);
         }
         #endif
     }
     if(configuration.windowFlags() >= WindowFlag::Minimized)
-        glfwIconifyWindow(_window);
+        glfwIconifyWindow(window);
 
-    /* Return true if the initialization succeeds */
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a tryCreate() failure would result in _window
+       etc. set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_window);
+    _window = window;
     return true;
 }
 #endif
