@@ -100,6 +100,16 @@ FramebufferState::FramebufferState(Context& context, Containers::StaticArrayView
         renderbufferStorageImplementation = &Renderbuffer::storageImplementationDefault;
     }
 
+    #if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+    /* Deleting implementation with workarounds */
+    if(context.isExtensionSupported<Extensions::ARB::direct_state_access>() && context.detectedDriver() >= Context::DetectedDriver::IntelWindows && !context.isDriverWorkaroundDisabled("intel-windows-destroying-bound-framebuffer-leaks-dsa-attachments"_s)) {
+        deleteImplementation = &Framebuffer::deleteImplementationIntelWindows;
+    } else
+    #endif
+    {
+        deleteImplementation = glDeleteFramebuffers;
+    }
+
     /* DSA/non-DSA implementation for attachments, as on ES and WebGL this
        needs a workaround for ANGLE */
     #ifndef MAGNUM_TARGET_GLES
