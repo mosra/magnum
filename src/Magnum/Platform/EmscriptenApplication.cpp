@@ -279,13 +279,13 @@ void EmscriptenApplication::create() {
 
 void EmscriptenApplication::create(const Configuration& configuration) {
     if(!tryCreate(configuration))
-        exit(1);
+        std::exit(1);
 }
 
 #ifdef MAGNUM_TARGET_GL
 void EmscriptenApplication::create(const Configuration& configuration, const GLConfiguration& glConfiguration) {
     if(!tryCreate(configuration, glConfiguration))
-        exit(32);
+        std::exit(1);
 }
 #endif
 
