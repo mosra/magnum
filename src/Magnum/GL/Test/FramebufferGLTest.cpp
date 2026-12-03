@@ -62,6 +62,11 @@
 #include "Magnum/GL/RectangleTexture.h"
 #endif
 
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+#include <Corrade/Containers/Optional.h>
+#include <Corrade/Utility/System.h>
+#endif
+
 namespace Magnum { namespace GL { namespace Test { namespace {
 
 struct FramebufferGLTest: OpenGLTester {
@@ -117,6 +122,9 @@ struct FramebufferGLTest: OpenGLTester {
     #endif
     #if !defined(MAGNUM_TARGET_GLES2) || !defined(MAGNUM_TARGET_WEBGL)
     void attachOnReadBindingIgnoresClearChrome();
+    #endif
+    #if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+    void attachWhileOtherBoundLeaksIntelWindows();
     #endif
     void detach();
 
@@ -246,6 +254,16 @@ const struct {
 };
 #endif
 
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+const struct {
+    const char* name;
+    bool drawBinding;
+} AttachWhileOtherBoundLeaksIntelWindowsData[]{
+    {"draw binding", true},
+    {"read binding", false}
+};
+#endif
+
 #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
 const struct {
     const char* name;
@@ -338,6 +356,11 @@ FramebufferGLTest::FramebufferGLTest() {
     #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
     addInstancedTests({&FramebufferGLTest::attachOnReadBindingIgnoresClearChrome},
         Containers::arraySize(AttachOnReadBindingIgnoresClearChromeData));
+    #endif
+
+    #if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+    addInstancedTests({&FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows},
+        Containers::arraySize(AttachWhileOtherBoundLeaksIntelWindowsData));
     #endif
 
     addTests({&FramebufferGLTest::detach,
@@ -1331,6 +1354,72 @@ void FramebufferGLTest::attachOnReadBindingIgnoresClearChrome() {
     /* With the bug present, the clear is ignored with no GL error, resulting
        in #13371337 being read here instead of #feedbeef */
     CORRADE_COMPARE(color, 0xfeedbeef_rgba);
+}
+#endif
+
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
+    auto&& data = AttachWhileOtherBoundLeaksIntelWindowsData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    if(!Context::current().isExtensionSupported<Extensions::ARB::framebuffer_object>())
+        CORRADE_SKIP(Extensions::ARB::framebuffer_object::string() << "is not supported.");
+
+    /* Repro case for framebuffer leaks on Intel Windows drivers worked around
+       with "intel-windows-destroying-bound-framebuffer-leaks-dsa-attachments".
+       Enabled on Windows only because Utility::System::memoryUsage() doesn't
+       seem to track the memory allocated for Intel iGPU on Mesa + Linux. */
+
+    Containers::Optional<Utility::System::MemoryUsage> before = Utility::System::memoryUsage();
+    CORRADE_VERIFY(before);
+
+    Containers::Optional<Utility::System::MemoryUsage> after;
+    for(std::size_t i = 0; i != 20; ++i) {
+        CORRADE_ITERATION(i);
+
+        /* First framebuffer */
+        GL::Renderbuffer colorA;
+        colorA.setStorage(RenderbufferFormat::RGBA8, {32, 32});
+        GL::Framebuffer a{{{}, {32, 32}}};
+        a.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, colorA);
+
+        /* Explicitly bind it either for drawing or reading (by performing a
+           read). Without this the bug doesn't reproduce. */
+        if(data.drawBinding)
+            a.bind();
+        else
+            a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+
+        /* Second framebuffer that just has the color attached but isn't bound.
+           If ARB_DSA is used, it gets leaked by the driver on destruction at
+           the end of the loop iteration due to `a` still being bound. Without
+           ARB_DSA, the framebuffer is bound first in order to perform the
+           attachment, which avoids the leak. It's deliberately large to be
+           able to spot the ever-growing memory use. */
+        GL::Renderbuffer colorB;
+        colorB.setStorage(RenderbufferFormat::RGBA8, {1024, 1024});
+
+        GL::Framebuffer b{{{}, {1024, 1024}}};
+        b.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, colorB);
+
+        MAGNUM_VERIFY_NO_GL_ERROR();
+
+        /* Query memory usage after the first iteration for diagnostic
+           purposes */
+        if(i == 0) {
+            after = Utility::System::memoryUsage();
+            CORRADE_VERIFY(after);
+        }
+    }
+
+    /* After deleting everything there could still be some extra state for some
+       framebuffers lying around, but not for all 20 of them */
+    Containers::Optional<Utility::System::MemoryUsage> finally = Utility::System::memoryUsage();
+    CORRADE_VERIFY(finally);
+    CORRADE_INFO("Memory usage before:" << before->virtualSize()/1024 << "kB, after first:" << after->virtualSize()/1024 << "kB, finally:" << finally->virtualSize()/1024);
+    CORRADE_COMPARE_WITH(finally->virtualSize(),
+        before->virtualSize(),
+        TestSuite::Compare::around(1024*1024));
 }
 #endif
 

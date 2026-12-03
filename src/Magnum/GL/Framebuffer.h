@@ -1069,6 +1069,9 @@ class MAGNUM_GL_EXPORT Framebuffer: public AbstractFramebuffer, public AbstractO
         #ifndef MAGNUM_TARGET_GLES
         static void MAGNUM_GL_LOCAL createImplementationDSA(Framebuffer& self);
         #endif
+        #if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+        static void MAGNUM_GL_LOCAL deleteImplementationIntelWindows(GLsizei count, const GLuint* ids);
+        #endif
 
         static void MAGNUM_GL_LOCAL renderbufferImplementationDefault(Framebuffer& self, BufferAttachment attachment, GLuint renderbufferId);
         #ifndef MAGNUM_TARGET_GLES

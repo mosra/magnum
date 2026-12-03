@@ -153,14 +153,32 @@ void Framebuffer::createImplementationDSA(Framebuffer& self) {
 }
 #endif
 
+#if defined(CORRADE_TARGET_WINDOWS) && !defined(MAGNUM_TARGET_GLES)
+void Framebuffer::deleteImplementationIntelWindows(GLsizei count, const GLuint* ids) {
+    /* See the "intel-windows-destroying-bound-framebuffer-leaks-dsa-attachments"
+       workaround and FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows()
+       for details */
+    CORRADE_INTERNAL_ASSERT(count == 1);
+    Implementation::FramebufferState& state = Context::current().state().framebuffer;
+    if(state.drawBinding == *ids)
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glDeleteFramebuffers(count, ids);
+}
+#endif
+
 Framebuffer::~Framebuffer() {
     /* Moved out or not deleting on destruction, nothing to do */
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
-    /* If bound, remove itself from state */
     Context& context = Context::current();
     Implementation::FramebufferState& state = context.state().framebuffer;
+
+    /* Delete the framebuffer. May involve workarounds that depend on it being
+       currently bound so it's done before the state tracker cleanup below. */
+    state.deleteImplementation(1, &_id);
+
+    /* If bound, remove itself from state */
     if(state.readBinding == _id)
         state.readBinding = 0;
 
@@ -178,8 +196,6 @@ Framebuffer::~Framebuffer() {
             defaultFramebuffer.bind();
         }
     }
-
-    glDeleteFramebuffers(1, &_id);
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

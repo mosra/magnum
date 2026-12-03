@@ -465,6 +465,15 @@ constexpr Containers::StringView KnownWorkarounds[]{
    Generic error again (driver version 27). Because this is impossible to
    prevent, the extension is completely disabled on all Intel Windows drivers. */
 "intel-windows-explicit-uniform-location-is-less-explicit-than-you-hoped"_s,
+
+/* When a framebuffer that is currently bound is destroyed on Intel Windows
+   drivers 31.0.101.2145 but also 26.20, so likely just any, attachments to any
+   *other* framebuffers that were made using ARB_DSA while this one was bound
+   get their GPU memory leaked. Can be prevented by making sure the framebuffer
+   is not bound anymore when destroying. If ARB_DSA isn't used at all, no leaks
+   happen. See FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() for
+   a repro case. */
+"intel-windows-destroying-bound-framebuffer-leaks-dsa-attachments"_s,
 #endif
 
 #ifndef MAGNUM_TARGET_GLES
