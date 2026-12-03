@@ -938,8 +938,15 @@ void HierarchyTest::absoluteTransformationsInvalidParents() {
 
     /* Separate test case because these are debug-only assertions */
 
+    /* On MinGW alignas(64) isn't working properly for stack variables so have
+       to allocate a heap memory instead. */
+    #ifndef CORRADE_TARGET_MINGW
     alignas(64) Matrix4 transformations[4];
     alignas(64) Matrix4 output[5];
+    #else
+    Containers::Array<Matrix4> transformations = Utility::allocateAligned<Matrix4, 64>(NoInit, 4);
+    Containers::Array<Matrix4> output = Utility::allocateAligned<Matrix4, 64>(NoInit, 5);
+    #endif
 
     Containers::String out;
     Error redirectError{&out};
