@@ -438,10 +438,7 @@ bool EmscriptenApplication::tryCreate(const Configuration& configuration, const 
     /* Create WebGL context */
     EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_create_context(_canvasTarget.data(), &attrs);
     if(!context) {
-        /* When context creation fails, `context` is a negative integer
-           matching EMSCRIPTEN_RESULT_* defines */
-        Error{} << "Platform::EmscriptenApplication::tryCreate(): cannot create WebGL context (EMSCRIPTEN_RESULT"
-                << context << Debug::nospace << ")";
+        Error{} << "Platform::EmscriptenApplication::tryCreate(): cannot create WebGL context";
         return false;
     }
 
