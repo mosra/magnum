@@ -1015,15 +1015,29 @@ void GlfwApplication::setupCallbacks() {
 }
 
 GlfwApplication::~GlfwApplication() {
-    #ifdef MAGNUM_TARGET_GL
-    /* Destroy Magnum context first to avoid it potentially accessing the
-       now-destroyed GL context after */
-    _context = Containers::NullOpt;
-    #endif
+    /* If a window is there, a GL context and cursors *might* be there as well.
+       Otherwise none should. */
+    if(_window) {
+        #ifdef MAGNUM_TARGET_GL
+        /* Destroy Magnum context first to avoid it potentially accessing the
+           now-destroyed GL context after */
+        _context = Containers::NullOpt;
+        #endif
 
-    glfwDestroyWindow(_window);
-    for(auto& cursor: _cursors)
-        glfwDestroyCursor(cursor);
+        glfwDestroyWindow(_window);
+        for(auto& cursor: _cursors)
+            glfwDestroyCursor(cursor);
+
+    } else {
+        #ifdef MAGNUM_TARGET_GL
+        CORRADE_INTERNAL_ASSERT(!_window && _context->version() == GL::Version::None);
+        #endif
+        #ifndef CORRADE_NO_ASSERT
+        for(auto& cursor: _cursors)
+            CORRADE_INTERNAL_ASSERT(!cursor);
+        #endif
+    }
+
     glfwTerminate();
 }
 

@@ -286,12 +286,13 @@ WindowlessGlxContext::WindowlessGlxContext(WindowlessGlxContext&& other) noexcep
 }
 
 WindowlessGlxContext::~WindowlessGlxContext() {
-    if(_context)
+    /* Either all should be there or none */
+    if(_context) {
+        CORRADE_INTERNAL_ASSERT(_pbuffer && _display);
         glXDestroyContext(_display, _context);
-    if(_pbuffer)
         glXDestroyPbuffer(_display, _pbuffer);
-    if(_display)
         XCloseDisplay(_display);
+    } else CORRADE_INTERNAL_ASSERT(!_pbuffer && !_display);
 }
 
 WindowlessGlxContext& WindowlessGlxContext::operator=(WindowlessGlxContext&& other) noexcept {

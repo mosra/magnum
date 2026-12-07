@@ -1198,34 +1198,59 @@ void Sdl2Application::setMinimalLoopPeriod(const UnsignedInt milliseconds) {
 void Sdl2Application::redraw() { _flags |= Flag::Redraw; }
 
 Sdl2Application::~Sdl2Application() {
-    /* SDL_DestroyWindow(_window) crashes on windows when _window is nullptr
+    /* If a window or a surface is there, a GL and Magnum context and cursors
+       *might* be there as well. Otherwise none should.
+
+       SDL_DestroyWindow(_window) crashes on windows when _window is nullptr
        (it doesn't seem to crash on Linux). Because this seems to be yet
        another pointless platform difference, to be safe do the same check with
-       all. */
-
-    #ifdef MAGNUM_TARGET_GL
-    /* Destroy Magnum context first to avoid it potentially accessing the
-       now-destroyed GL context after */
-    _context = Containers::NullOpt;
-
-    #ifndef CORRADE_TARGET_EMSCRIPTEN
-    if(_glContext)
-        SDL_GL_DeleteContext(_glContext);
-    #else
-    if(_surface)
-        SDL_FreeSurface(_surface);
-    #endif
-    #endif
-
-    #ifndef CORRADE_TARGET_EMSCRIPTEN
-    for(auto& cursor: _cursors)
-        SDL_FreeCursor(cursor);
-    #endif
-
+       _glContext and _surface as well. SDL_FreeCursor() doesn't seem to suffer
+       from this. */
     #ifndef CORRADE_TARGET_EMSCRIPTEN
     if(_window)
-        SDL_DestroyWindow(_window);
+    #else
+    if(_surface)
     #endif
+    {
+        #ifdef MAGNUM_TARGET_GL
+        #ifndef CORRADE_TARGET_EMSCRIPTEN
+        CORRADE_INTERNAL_ASSERT(!!_glContext == (_context->version() != GL::Version::None));
+        #endif
+
+        /* Destroy Magnum context first to avoid it potentially accessing the
+           now-destroyed GL context after */
+        _context = Containers::NullOpt;
+
+        #ifndef CORRADE_TARGET_EMSCRIPTEN
+        if(_glContext)
+            SDL_GL_DeleteContext(_glContext);
+        #endif
+        #endif
+
+        #ifndef CORRADE_TARGET_EMSCRIPTEN
+        for(auto& cursor: _cursors)
+            SDL_FreeCursor(cursor);
+        #endif
+
+        #ifndef CORRADE_TARGET_EMSCRIPTEN
+        SDL_DestroyWindow(_window);
+        #else
+        SDL_FreeSurface(_surface);
+        #endif
+
+    } else {
+        #ifdef MAGNUM_TARGET_GL
+        CORRADE_INTERNAL_ASSERT(_context->version() == GL::Version::None);
+        #endif
+        #if defined(MAGNUM_TARGET_GL) && !defined(CORRADE_TARGET_EMSCRIPTEN)
+        CORRADE_INTERNAL_ASSERT(!_glContext);
+        #endif
+        #if !defined(CORRADE_NO_ASSERT) && !defined(CORRADE_TARGET_EMSCRIPTEN)
+        for(auto& cursor: _cursors)
+            CORRADE_INTERNAL_ASSERT(!cursor);
+        #endif
+    }
+
     SDL_Quit();
 }
 

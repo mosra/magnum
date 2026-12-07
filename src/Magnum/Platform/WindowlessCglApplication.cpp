@@ -79,10 +79,12 @@ WindowlessCglContext::WindowlessCglContext(WindowlessCglContext&& other) noexcep
 }
 
 WindowlessCglContext::~WindowlessCglContext() {
-    if(_context)
+    /* Either both should be available or neither */
+    if(_context) {
+        CORRADE_INTERNAL_ASSERT(_pixelFormat);
         CGLDestroyContext(_context);
-    if(_pixelFormat)
         CGLDestroyPixelFormat(_pixelFormat);
+    } else CORRADE_INTERNAL_ASSERT(!_pixelFormat);
 }
 
 WindowlessCglContext& WindowlessCglContext::operator=(WindowlessCglContext&& other) noexcept {

@@ -256,20 +256,20 @@ EmscriptenApplication::EmscriptenApplication(const Arguments& arguments, NoCreat
 }
 
 EmscriptenApplication::~EmscriptenApplication() {
+    /* If a WebGL context is there, a Magnum context *might* be there as well.
+       Otherwise neither should. Besides that, there is nothing else to clean
+       up. */
     #ifdef MAGNUM_TARGET_GL
-    /* Destroy Magnum context first to avoid it potentially accessing the
-       now-destroyed GL context after. If the application was created with
-       Flag::Contextless set, the optional is still populated but with
-       _context->tryCreate() not set yet. The only way to check whether it's
-       actually created is to check for version, consistently with the assert
-       in the GL tryCreate() implementation below. */
-    bool hasContext = _context->version() != GL::Version::None;
-    _context = Containers::NullOpt;
+    if(_glContext) {
+        CORRADE_INTERNAL_ASSERT(_context->version() != GL::Version::None);
 
-    /* Destroy WebGL context only if there actually was one */
-    CORRADE_INTERNAL_ASSERT(hasContext == !!_glContext);
-    if(hasContext)
+        /* Destroy Magnum context first to avoid it potentially accessing the
+           now-destroyed GL context after */
+        _context = Containers::NullOpt;
+
         emscripten_webgl_destroy_context(_glContext);
+
+    } else CORRADE_INTERNAL_ASSERT(_context->version() == GL::Version::None);
     #endif
 }
 

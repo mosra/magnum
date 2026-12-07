@@ -591,7 +591,11 @@ WindowlessEglContext::WindowlessEglContext(WindowlessEglContext&& other) noexcep
 }
 
 WindowlessEglContext::~WindowlessEglContext() {
+    /* Either all should be there or neither, except for _surface and _window
+       which might not be needed in all cases. */
     if(_context) {
+        CORRADE_INTERNAL_ASSERT(_display);
+
         /* eglDestroyContext() doesn't actually destroy the context if it's
            still current, it's only destroyed once eglMakeCurrent() makes some
            other context current. This causes the "cannot make the previous
@@ -603,26 +607,36 @@ WindowlessEglContext::~WindowlessEglContext() {
            eglMakeCurrent() it back after. */
         eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         eglDestroyContext(_display, _context);
-    }
-    #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
-    if(_surface)
-        eglDestroySurface(_display, _surface);
-    #endif
 
-    /* Don't terminate EGL if we're a shared context as it would kill all
-       others as well. In case of a shared context it's expected that the
-       first instance of WindowlessEglContext in the shared chain is destroyed
-       last, calling eglTerminate() after all others are gone. */
-    if(
-        #ifndef MAGNUM_TARGET_WEBGL
-        !_sharedContext &&
+        #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
+        if(_surface)
+            eglDestroySurface(_display, _surface);
         #endif
-        _display) eglTerminate(_display);
 
-    #ifdef CORRADE_TARGET_WINDOWS
-    if(_window)
-        DestroyWindow(_window);
-    #endif
+        /* Don't terminate EGL if we're a shared context as it would kill all
+           others as well. In case of a shared context it's expected that the
+           first instance of WindowlessEglContext in the shared chain is
+           destroyed last, calling eglTerminate() after all others are gone. */
+        if(
+            #ifndef MAGNUM_TARGET_WEBGL
+            !_sharedContext &&
+            #endif
+            _display) eglTerminate(_display);
+
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(_window)
+            DestroyWindow(_window);
+        #endif
+
+    } else {
+        CORRADE_INTERNAL_ASSERT(!_display);
+        #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
+        CORRADE_INTERNAL_ASSERT(!_surface);
+        #endif
+        #ifdef CORRADE_TARGET_WINDOWS
+        CORRADE_INTERNAL_ASSERT(!_window);
+        #endif
+    };
 }
 
 WindowlessEglContext& WindowlessEglContext::operator=(WindowlessEglContext&& other) noexcept {

@@ -295,10 +295,12 @@ WindowlessWglContext::WindowlessWglContext(WindowlessWglContext&& other) noexcep
 }
 
 WindowlessWglContext::~WindowlessWglContext() {
-    if(_context)
+    /* Either both should be there or neither */
+    if(_context) {
+        CORRADE_INTERNAL_ASSERT(_window);
         wglDeleteContext(_context);
-    if(_window)
         DestroyWindow(_window);
+    } else CORRADE_INTERNAL_ASSERT(!_window);
 }
 
 WindowlessWglContext& WindowlessWglContext::operator=(WindowlessWglContext&& other) noexcept {
