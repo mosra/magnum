@@ -288,7 +288,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 };
 
                 if(!RegisterClassW(&wc)) {
-                    Error{} << "Platform::WindowlessWglContext: cannot create window class:" << GetLastError();
+                    Error{} << "Platform::WindowlessEglContext: cannot create window class:" << GetLastError();
                     return;
                 }
             }
