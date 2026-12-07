@@ -257,6 +257,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 Error{} << "Platform::WindowlessEglContext: requested EGL device" << configuration.device() << "but EGL_EXT_platform_device is not supported and there's just the default one";
                 return;
             }
+            if(configuration.cudaDevice() != ~UnsignedInt{}) {
+                Error{} << "Platform::WindowlessEglContext: requested CUDA device" << configuration.cudaDevice() << "but EGL_EXT_platform_device is not supported and CUDA device selection is not possible";
+                return;
+            }
             #endif
 
             /* ANGLE's EGL on Windows needs to get a display from an actual
