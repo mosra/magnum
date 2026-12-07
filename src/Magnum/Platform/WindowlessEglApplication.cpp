@@ -296,6 +296,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             /* Create the window */
             window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
                 WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, 0, 0, wc.hInstance, 0);
+            if(!window) {
+                Error() << "Platform::WindowlessEglContext: cannot create window:" << GetLastError();
+                return;
+            }
 
             /* Initialize */
             display = eglGetDisplay(GetDC(window));

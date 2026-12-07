@@ -75,6 +75,10 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     /* Create the window */
     const HWND window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
         WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, nullptr, nullptr, wc.hInstance, nullptr);
+    if(!window) {
+        Error() << "Platform::WindowlessWglContext: cannot create window:" << GetLastError();
+        return;
+    }
 
     /* Get device context from the newly created window and save the previous
        one. In case the previous one is null, wglMakeCurrent(null, ...) would
