@@ -115,8 +115,8 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
     CORRADE_ASSERT(_context->version() == GL::Version::None, "Platform::AndroidApplication::tryCreate(): context already created", false);
 
     /* Initialize EGL */
-    _display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if(!eglInitialize(_display, nullptr, nullptr)) {
+    const EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if(!eglInitialize(display, nullptr, nullptr)) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot initialize EGL:"
                 << Implementation::eglErrorString(eglGetError());
         return false;
@@ -136,23 +136,26 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
     };
     EGLint configCount;
     EGLConfig config;
-    if(!eglChooseConfig(_display, configAttributes, &config, 1, &configCount)) {
+    if(!eglChooseConfig(display, configAttributes, &config, 1, &configCount)) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot choose EGL config:"
                 << Implementation::eglErrorString(eglGetError());
+        eglTerminate(display);
         return false;
     }
 
     /* Resize native window and match it to the selected format */
     EGLint format;
-    CORRADE_INTERNAL_ASSERT_OUTPUT(eglGetConfigAttrib(_display, config, EGL_NATIVE_VISUAL_ID, &format));
+    CORRADE_INTERNAL_ASSERT_OUTPUT(eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &format));
     ANativeWindow_setBuffersGeometry(_state->window,
         configuration.size().isZero() ? 0 : configuration.size().x(),
         configuration.size().isZero() ? 0 : configuration.size().y(), format);
 
     /* Create surface and context */
-    if(!(_surface = eglCreateWindowSurface(_display, config, _state->window, nullptr))) {
+    const EGLSurface surface = eglCreateWindowSurface(display, config, _state->window, nullptr);
+    if(!surface) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot create EGL window surface:"
                 << Implementation::eglErrorString(eglGetError());
+        eglTerminate(display);
         return false;
     }
     const EGLint contextAttributes[] = {
@@ -165,17 +168,35 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
         #endif
         EGL_NONE
     };
-    if(!(_glContext = eglCreateContext(_display, config, EGL_NO_CONTEXT, contextAttributes))) {
+    const EGLContext glContext = eglCreateContext(display, config, EGL_NO_CONTEXT, contextAttributes);
+    if(!glContext) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot create EGL context:"
                 << Implementation::eglErrorString(eglGetError());
+        eglDestroySurface(display, surface);
+        eglTerminate(display);
         return false;
     }
 
     /* Make the context current */
-    CORRADE_INTERNAL_ASSERT_OUTPUT(eglMakeCurrent(_display, _surface, _surface, _glContext));
+    CORRADE_INTERNAL_ASSERT_OUTPUT(eglMakeCurrent(display, surface, surface, glContext));
 
-    /* Return true if the initialization succeeds */
-    return _context->tryCreate(glConfiguration);
+    /* Destroy everything also when the Magnum context creation fails */
+    if(!_context->tryCreate(glConfiguration)) {
+        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        eglDestroyContext(display, glContext);
+        eglDestroySurface(display, surface);
+        eglTerminate(display);
+        return false;
+    }
+
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a tryCreate() failure would result in _window
+       etc. set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_display && !_surface && !_glContext);
+    _display = display;
+    _surface = surface;
+    _glContext = glContext;
+    return true;
 }
 
 Vector2i AndroidApplication::framebufferSize() const {
