@@ -169,24 +169,26 @@ As mentioned in @ref platform, all the classes, macros and CMake variables have
 generic aliases, thus using different toolkit is in most cases only matter of
 replacing two lines of code.
 
-Example application, which targets both embedded Linux (using plain X and EGL)
-and desktop (using SDL2 toolkit). Thanks to static polymorphism most of the
-functions will work on both without changes, the main difference might (or
-might not, depending what you use) be in particular event handlers:
+Example application, which targets both desktop (using
+@ref Platform::GlfwApplication) and WebGL (using
+@ref Platform::EmscriptenApplication) is below. Thanks to static polymorphism
+most of the functions will work on both without changes, the main difference
+might (or might not, depending what you use) be in what's exposed by particular
+event handlers:
 
 @snippet Platform-portability.cpp application
 
 And corresponding CMake code. Note that we need to call @cmake find_package() @ce
-twice, first to get the @ref MAGNUM_TARGET_GLES variable and then again to find
-proper application library based on its value:
+twice, first to get the @ref MAGNUM_TARGET_WEBGL variable and then again to
+find proper application library based on its value:
 
 @code{.cmake}
 find_package(Magnum REQUIRED)
 
-if(MAGNUM_TARGET_GLES)
-    find_package(Magnum REQUIRED Sdl2Application)
+if(MAGNUM_TARGET_WEBGL)
+    find_package(Magnum REQUIRED EmscriptenApplication)
 else()
-    find_package(Magnum REQUIRED XEglApplication)
+    find_package(Magnum REQUIRED GlfwApplication)
 endif()
 
 add_executable(myapplication MyApplication.cpp)

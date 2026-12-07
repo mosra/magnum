@@ -26,10 +26,10 @@
 
 #include "Magnum/configure.h"
 /* [application] */
-#ifndef MAGNUM_TARGET_GLES
-#include <Magnum/Platform/Sdl2Application.h>
+#ifdef MAGNUM_TARGET_WEBGL
+#include <Magnum/Platform/EmscriptenApplication.h>
 #else
-#include <Magnum/Platform/XEglApplication.h>
+#include <Magnum/Platform/GlfwApplication.h>
 #endif
 
 using namespace Magnum;
