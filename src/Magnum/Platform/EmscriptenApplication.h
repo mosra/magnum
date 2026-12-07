@@ -1200,8 +1200,10 @@ class EmscriptenApplication {
         bool _verboseLog{};
         Vector2 _commandLineDpiScaling, _dpiScaling;
 
-        /* Animation frame callback */
-        int (*_callback)(void*);
+        /* Animation frame callback. Filled by tryCreate() when everything
+           suceeds, so also abused for checking that tryCreate() isn't called
+           more than once. */
+        int (*_callback)(void*) = nullptr;
 };
 
 /**

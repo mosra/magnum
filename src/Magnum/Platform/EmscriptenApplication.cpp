@@ -357,8 +357,11 @@ bool EmscriptenApplication::tryCreate(const Configuration& configuration) {
     const Vector2i scaledCanvasSize = canvasSize*_dpiScaling*_lastKnownDevicePixelRatio;
     emscripten_set_canvas_element_size(_canvasTarget.data(), scaledCanvasSize.x(), scaledCanvasSize.y());
 
+    /* Everything went well, setup callbacks and save the variables to members.
+       Done this way to prevent accidents where a tryCreate() failure would
+       result in members set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_callback);
     setupCallbacks(configuration.windowFlags(), configuration.flags() >= Configuration::Flag::AlwaysRequestAnimationFrame);
-
     return true;
 }
 
@@ -436,19 +439,28 @@ bool EmscriptenApplication::tryCreate(const Configuration& configuration, const 
     emscripten_set_canvas_element_size(_canvasTarget.data(), scaledCanvasSize.x(), scaledCanvasSize.y());
 
     /* Create WebGL context */
-    EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context = emscripten_webgl_create_context(_canvasTarget.data(), &attrs);
-    if(!context) {
+    const EMSCRIPTEN_WEBGL_CONTEXT_HANDLE glContext = emscripten_webgl_create_context(_canvasTarget.data(), &attrs);
+    if(!glContext) {
         Error{} << "Platform::EmscriptenApplication::tryCreate(): cannot create WebGL context";
         return false;
     }
 
     /* Make the context current */
-    CORRADE_INTERNAL_ASSERT_OUTPUT(emscripten_webgl_make_context_current(_glContext = context) == EMSCRIPTEN_RESULT_SUCCESS);
+    CORRADE_INTERNAL_ASSERT_OUTPUT(emscripten_webgl_make_context_current(glContext) == EMSCRIPTEN_RESULT_SUCCESS);
 
+    /* Destroy everything also when the Magnum context creation fails */
+    if(!_context->tryCreate(glConfiguration)) {
+        emscripten_webgl_destroy_context(glContext);
+        return false;
+    }
+
+    /* Everything went well, setup callbacks and save the variables to members.
+       Done this way to prevent accidents where a tryCreate() failure would
+       result in _glContext etc. set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_callback && !_glContext);
     setupCallbacks(configuration.windowFlags(), configuration.flags() >= Configuration::Flag::AlwaysRequestAnimationFrame);
-
-    /* Return true if the initialization succeeds */
-    return _context->tryCreate(glConfiguration);
+    _glContext = glContext;
+    return true;
 }
 #endif
 
