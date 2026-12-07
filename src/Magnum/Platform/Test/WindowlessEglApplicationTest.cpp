@@ -41,6 +41,10 @@ WindowlessEglApplicationTest::WindowlessEglApplicationTest(const Arguments& argu
         .addBooleanOption("quiet").setHelp("quiet", "like --magnum-log quiet, but specified via a Context::Configuration instead")
         .addBooleanOption("verbose").setHelp("verbose", "like --magnum-log verbose, but specified via a Context::Configuration instead")
         .addBooleanOption("gpu-validation").setHelp("gpu-validation", "like --magnum-gpu-validation, but specified via a Context::Configuration instead")
+        #ifndef MAGNUM_TARGET_WEBGL
+        .addOption("device").setHelp("device", "like --magnum-device, but specified via a Context::Configuration instead")
+        .addOption("cuda-device").setHelp("cuda-device", "like --magnum-cuda-device, but specified via a Context::Configuration instead")
+        #endif
         .parse(arguments.argc, arguments.argv);
 
     Configuration conf;
@@ -52,6 +56,12 @@ WindowlessEglApplicationTest::WindowlessEglApplicationTest(const Arguments& argu
         conf.addFlags(Configuration::Flag::VerboseLog);
     if(args.isSet("gpu-validation"))
         conf.addFlags(Configuration::Flag::GpuValidation);
+    #ifndef MAGNUM_TARGET_WEBGL
+    if(args.value<Containers::StringView>("device"))
+        conf.setDevice(args.value<UnsignedInt>("device"));
+    if(args.value<Containers::StringView>("cuda-device"))
+        conf.setCudaDevice(args.value<UnsignedInt>("cuda-device"));
+    #endif
     createContext(conf);
 
     #ifndef MAGNUM_TARGET_WEBGL
