@@ -24,6 +24,8 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#define _MAGNUM_NO_DEPRECATED_XAPPLICATION
+
 #include <Corrade/Containers/EnumSet.hpp>
 #include <Corrade/Utility/Arguments.h>
 
@@ -35,11 +37,11 @@
 #error
 #endif
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 namespace Magnum { namespace Platform {
 
 /* These cannot be in an anonymous namespace as enumSetDebugOutput() below
    wouldn't be able to pick them up */
-
 static Debug& operator<<(Debug& debug, Application::Modifier value) {
     debug << "Modifier" << Debug::nospace;
 
@@ -71,8 +73,7 @@ static Debug& operator<<(Debug& debug, Application::Pointer value) {
     return debug << "(" << Debug::nospace << UnsignedInt(value) << Debug::nospace << ")";
 }
 
-#ifdef MAGNUM_BUILD_DEPRECATED
-CORRADE_IGNORE_DEPRECATED_PUSH
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 CORRADE_UNUSED static Debug& operator<<(Debug& debug, Application::MouseMoveEvent::Button value) {
     debug << "Button" << Debug::nospace;
 
@@ -86,7 +87,6 @@ CORRADE_UNUSED static Debug& operator<<(Debug& debug, Application::MouseMoveEven
 
     return debug << "(" << Debug::nospace << UnsignedInt(value) << Debug::nospace << ")";
 }
-CORRADE_IGNORE_DEPRECATED_POP
 #endif
 
 namespace Test { namespace {
@@ -111,7 +111,7 @@ Debug& operator<<(Debug& debug, Application::Pointers value) {
     });
 }
 
-#ifdef MAGNUM_BUILD_DEPRECATED
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 CORRADE_IGNORE_DEPRECATED_PUSH
 CORRADE_UNUSED Debug& operator<<(Debug& debug, Application::MouseEvent::Button value) {
     debug << "Button" << Debug::nospace;
@@ -284,7 +284,6 @@ struct AbstractXApplicationTest: Platform::Application {
         Debug{} << "pointer move:" << event.pointer() << event.pointers() << event.modifiers() << Debug::packed << event.position();
     }
     #else
-    CORRADE_IGNORE_DEPRECATED_PUSH
     void mousePressEvent(MouseEvent& event) override {
         Debug{} << "mouse press:" << event.button() << event.buttons() << event.modifiers() << Debug::packed << event.position();
     }
@@ -294,7 +293,6 @@ struct AbstractXApplicationTest: Platform::Application {
     void mouseMoveEvent(MouseMoveEvent& event) override {
         Debug{} << "mouse move:" << event.buttons() << event.modifiers() << Debug::packed << event.position();
     }
-    CORRADE_IGNORE_DEPRECATED_POP
     #endif
 
     /* Comment out to test the deprecated scroll as press/release reporting */
@@ -334,5 +332,6 @@ AbstractXApplicationTest::AbstractXApplicationTest(const Arguments& arguments): 
 }
 
 }}}}
+CORRADE_IGNORE_DEPRECATED_POP
 
 MAGNUM_APPLICATION_MAIN(Magnum::Platform::Test::AbstractXApplicationTest)

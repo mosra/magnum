@@ -47,6 +47,7 @@ namespace Magnum { namespace Platform { namespace Implementation {
 Creates OpenGL or OpenGL ES 2.0 context, if targeting OpenGL ES. Used in
 GlxApplication.
 */
+CORRADE_IGNORE_DEPRECATED_PUSH
 class GlxContextHandler: public AbstractContextHandler<AbstractXApplication::GLConfiguration, Display*, VisualID, Window> {
     public:
         explicit GlxContextHandler() = default;
@@ -67,6 +68,7 @@ class GlxContextHandler: public AbstractContextHandler<AbstractXApplication::GLC
         GLXFBConfig* configs;
         GLXContext context;
 };
+CORRADE_IGNORE_DEPRECATED_POP
 
 }}}
 

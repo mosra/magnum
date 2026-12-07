@@ -24,6 +24,8 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#define _MAGNUM_NO_DEPRECATED_XAPPLICATION
+
 #include "EglContextHandler.h"
 
 #include <EGL/eglext.h>
@@ -36,6 +38,7 @@
 
 namespace Magnum { namespace Platform { namespace Implementation {
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 EglContextHandler::~EglContextHandler() {
     eglDestroyContext(display, context);
     eglDestroySurface(display, surface);
@@ -108,7 +111,6 @@ void EglContextHandler::createContext(const AbstractXApplication::GLConfiguratio
 
     /* Set context version, if requested. On desktop needs
        EGL_KHR_create_context. */
-    /** @todo Test for presence of EGL_KHR_create_context extension */
     if(glConfiguration.version() != GL::Version::None) {
         const Containers::Pair<Int, Int> versionMajorMinor = version(glConfiguration.version());
 
@@ -145,8 +147,7 @@ void EglContextHandler::createContext(const AbstractXApplication::GLConfiguratio
         Error{} << "Cannot create window surface:" << Implementation::eglErrorString(eglGetError());
         std::exit(1);
     }
-
-    /** @bug Fixme: On desktop OpenGL and Mesa EGL implementation OpenGL version is 1.0, which is wrong */
 }
+CORRADE_IGNORE_DEPRECATED_POP
 
 }}}

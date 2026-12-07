@@ -431,9 +431,8 @@ jobs:
     environment:
       CMAKE_CXX_FLAGS: --coverage
       CONFIGURATION: Debug
-      # TODO enable also GlxApplication, WindowlessGlxApplication and
-      # GlxContext once CMake 3.10+ is used to test correct libGLES + libGLX
-      # linking
+      # TODO enable also WindowlessGlxApplication and GlxContext once CMake
+      # 3.10+ is used to test correct libGLES + libGLX linking
       EXTRA_OPTS: >
         -DMAGNUM_WITH_XEGLAPPLICATION=ON
         -DMAGNUM_WITH_WINDOWLESSEGLAPPLICATION=ON
@@ -462,9 +461,8 @@ jobs:
     environment:
       CMAKE_CXX_FLAGS: --coverage
       CONFIGURATION: Debug
-      # TODO enable also GlxApplication, WindowlessGlxApplication and
-      # GlxContext once CMake 3.10+ is used to test correct libGLES + libGLX
-      # linking
+      # TODO enable also WindowlessGlxApplication and GlxContext once CMake
+      # 3.10+ is used to test correct libGLES + libGLX linking
       EXTRA_OPTS: >
         -DMAGNUM_WITH_XEGLAPPLICATION=ON
         -DMAGNUM_WITH_WINDOWLESSEGLAPPLICATION=ON
@@ -540,8 +538,6 @@ jobs:
       # STUPID yml interprets unquoted ON as a boolean
       TARGET_EGL: "ON"
       EXTRA_OPTS: >
-        -DMAGNUM_WITH_GLXAPPLICATION=ON
-        -DMAGNUM_WITH_XEGLAPPLICATION=ON
         -DMAGNUM_WITH_WINDOWLESSGLXAPPLICATION=ON
         -DMAGNUM_WITH_WINDOWLESSEGLAPPLICATION=ON
         -DMAGNUM_WITH_GLXCONTEXT=ON

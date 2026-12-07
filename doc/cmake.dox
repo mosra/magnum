@@ -205,9 +205,11 @@ Platform namespace is split into more components:
 -   `AndroidApplication` --- @ref Platform::AndroidApplication "AndroidApplication"
 -   `EmscriptenApplication` --- @ref Platform::EmscriptenApplication "EmscriptenApplication"
 -   `GlfwApplication` --- @ref Platform::GlfwApplication "GlfwApplication"
--   `GlxApplication` --- @ref Platform::GlxApplication "GlxApplication"
+-   `GlxApplication` @m_class{m-label m-danger} **deprecated** ---
+    @relativeref{Platform,GlxApplication}
 -   `Sdl2Application` --- @ref Platform::Sdl2Application "Sdl2Application"
--   `XEglApplication` --- @ref Platform::XEglApplication "XEglApplication"
+-   `XEglApplication` @m_class{m-label m-danger} **deprecated** ---
+    @relativeref{Platform,XEglApplication}
 -   `WindowlessCglApplication` --- @ref Platform::WindowlessCglApplication "WindowlessCglApplication"
 -   `WindowlessEglApplication` --- @ref Platform::WindowlessEglApplication "WindowlessEglApplication"
 -   `WindowlessGlxApplication` --- @ref Platform::WindowlessGlxApplication "WindowlessGlxApplication"

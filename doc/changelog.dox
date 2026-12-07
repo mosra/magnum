@@ -940,9 +940,6 @@ See also:
     on certain platforms. Note also that this does not yet properly handle DPI
     change events themselves, which happen for example when moving windows
     across displays with different DPI.
--   Added more keys to @ref Platform::AbstractXApplication::KeyEvent::Key and
-    implemented @ref Platform::AbstractXApplication::scrollEvent() for better
-    consistency with other application implementations
 -   Added @ref Platform::Sdl2Application::KeyEvent::scanCode(),
     @relativeref{Platform::Sdl2Application::KeyEvent,scanCodeName()},
     @ref Platform::GlfwApplication::KeyEvent::scanCode() and
@@ -1628,6 +1625,15 @@ See also:
     and @ref MeshTools::generateSmoothNormals(const Trade::MeshData&, UnsignedInt, Int, InterleaveFlags)
     which are more flexible and can be used in other contexts than just
     producing an OpenGL mesh instance for direct drawing
+-   @cpp Platform::GlxApplication @ce, @cpp Platform::XEglApplication @ce and
+    the base @cpp Platform::AbstractXApplication @ce are deprecated in favor of
+    @ref Platform::Sdl2Application or @ref Platform::GlfwApplication. They were
+    originally added in summer 2012 for use on barebones embedded platforms
+    that at the time didn't have SDL, GLFW or any other reasonable windowing
+    toolkit easily available. That's no longer the case, and given that X11 is
+    now being obsoleted by Wayland, along with these applications being tied
+    exclusively to OpenGL and lacking modern features like DPI scaling, it no
+    longer makes sense to maintain them.
 -   @cpp Platform::EmscriptenApplication::GLConfiguration::Flag::PreferLowPowerToHighPerformance @ce
     is deprecated as it didn't allow explicitly choosing between high
     performance and a default, use @relativeref{Platform::EmscriptenApplication::GLConfiguration,Flag::PowerPreferenceLowPower}
@@ -1670,12 +1676,8 @@ See also:
     @relativeref{Platform::Sdl2Application,keyName()} APIs contained directly
     in the application class. Besides the obvious advantage of them being
     shorter to type, this allows the enums to be used outside of the event
-    class scope. The same change is done in @ref Platform::AbstractXApplication,
-    @ref Platform::EmscriptenApplication and @ref Platform::GlfwApplication.
--   @cpp Platform::AbstractXApplication::MouseEvent::Button::WheelUp @ce and
-    `WheelDown` members are deprecated in favor of a dedicated
-    @ref Platform::AbstractXApplication::scrollEvent(). Similar change was done
-    for all other application classes in 2016 already.
+    class scope. The same change is done in @ref Platform::EmscriptenApplication
+    and @ref Platform::GlfwApplication.
 -   @cpp Platform::*Application::Configuration::WindowFlag::Contextless @ce,
     related @cpp Platform::Sdl2Application::Configuration::WindowFlag::OpenGL @ce
     and @cpp WindowFlag::Vulkan @ce flags and
@@ -2510,8 +2512,8 @@ Released 2020-06-27, tagged as
     API in @ref Platform::Sdl2Application (see
     [mosra/magnum#383](https://github.com/mosra/magnum/pull/383))
 -   Implemented @ref Platform::GlfwApplication::mainLoopIteration() and
-    @ref Platform::AbstractXApplication::mainLoopIteration() for consistency
-    with @ref Platform::Sdl2Application (see
+    @cpp Platform::AbstractXApplication::mainLoopIteration() @ce for
+    consistency with @ref Platform::Sdl2Application (see
     [mosra/magnum#387](https://github.com/mosra/magnum/pull/387))
 -   Added @ref Platform::Sdl2Application::KeyEvent::Key::Quote "Key::Quote",
     @ref Platform::Sdl2Application::KeyEvent::Key::LeftBracket "Key::LeftBracket",
@@ -2727,7 +2729,7 @@ Released 2020-06-27, tagged as
 -   @ref Platform::GlfwApplication now gracefully handles monitor sizes of zero
     when calculating DPI scaling (see [mosra/magnum#388](https://github.com/mosra/magnum/pull/388))
 -   Ability to specify application return code in
-    @ref Platform::AbstractXApplication::exit()
+    @cpp Platform::AbstractXApplication::exit() @ce
 -   Worked around @ref Platform::GlfwApplication crash while creating GL
     context on a hidden window on Wayland (see
     [mosra/magnum#392](https://github.com/mosra/magnum/pull/392),
@@ -2786,7 +2788,7 @@ Released 2020-06-27, tagged as
 
 @subsection changelog-2020-06-buildsystem Build system
 
--   Fixed a bad interaction between @ref Magnum/Platform/AbstractXApplication.h
+-   Fixed a bad interaction between `Magnum/Platform/AbstractXApplication.h`
     and @ref Magnum/Platform/GlfwApplication.h (see [mosra/magnum#389](https://github.com/mosra/magnum/pull/389))
 -   `FindSDL2.cmake` got updated to link to all dependencies when using a
     statically built SDL on Windows

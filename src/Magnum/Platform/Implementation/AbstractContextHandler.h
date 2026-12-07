@@ -30,8 +30,6 @@ namespace Magnum { namespace Platform { namespace Implementation {
 
 /**
 @brief Base for OpenGL context handlers
-
-@todo GLX_MESA_query_renderer, EGL_MESA_query_renderer
 */
 template<class Configuration, class Display, class VisualId, class Window> class AbstractContextHandler {
     public:

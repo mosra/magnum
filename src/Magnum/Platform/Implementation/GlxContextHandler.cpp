@@ -24,6 +24,8 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#define _MAGNUM_NO_DEPRECATED_XAPPLICATION
+
 #include "GlxContextHandler.h"
 
 #include <cstdlib>
@@ -35,6 +37,7 @@
 
 namespace Magnum { namespace Platform { namespace Implementation {
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 VisualID GlxContextHandler::getVisualId(Display* nativeDisplay) {
     display = nativeDisplay;
 
@@ -120,7 +123,6 @@ void GlxContextHandler::createContext(const AbstractXApplication::GLConfiguratio
     }
     #endif
 
-    /** @todo Use some extension wrangler for this, not GLEW, as it apparently needs context to create context, yo dawg wtf. */
     PFNGLXCREATECONTEXTATTRIBSARBPROC glXCreateContextAttribsARB = (PFNGLXCREATECONTEXTATTRIBSARBPROC) glXGetProcAddress((const GLubyte*)"glXCreateContextAttribsARB");
     context = glXCreateContextAttribsARB(display, configs[0], nullptr, True, attributes);
     XFree(configs);
@@ -134,5 +136,6 @@ GlxContextHandler::~GlxContextHandler() {
     glXMakeCurrent(display, 0, nullptr);
     glXDestroyContext(display, context);
 }
+CORRADE_IGNORE_DEPRECATED_POP
 
 }}}

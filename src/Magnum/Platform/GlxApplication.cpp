@@ -24,6 +24,8 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#define _MAGNUM_NO_DEPRECATED_XAPPLICATION
+
 #include "GlxApplication.h"
 
 #include "Magnum/Platform/ScreenedApplication.hpp"
@@ -31,6 +33,7 @@
 
 namespace Magnum { namespace Platform {
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 GlxApplication::GlxApplication(const Arguments& arguments, const Configuration& configuration, const GLConfiguration& glConfiguration): AbstractXApplication{new Implementation::GlxContextHandler, arguments, configuration, glConfiguration} {}
 
 GlxApplication::GlxApplication(const Arguments& arguments, NoCreateT): AbstractXApplication{new Implementation::GlxContextHandler, arguments, NoCreate} {}
@@ -39,5 +42,6 @@ GlxApplication::~GlxApplication() = default;
 
 template class BasicScreen<GlxApplication>;
 template class BasicScreenedApplication<GlxApplication>;
+CORRADE_IGNORE_DEPRECATED_POP
 
 }}

@@ -25,6 +25,8 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#define _MAGNUM_NO_DEPRECATED_XAPPLICATION
+
 #include "AbstractXApplication.h"
 
 #include <Corrade/Utility/System.h>
@@ -40,6 +42,7 @@ namespace Magnum { namespace Platform {
 
 using namespace Containers::Literals;
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 AbstractXApplication::AbstractXApplication(Implementation::AbstractContextHandler<GLConfiguration, Display*, VisualID, Window>* contextHandler, const Arguments& arguments, const Configuration& configuration, const GLConfiguration& glConfiguration): AbstractXApplication{contextHandler, arguments, NoCreate} {
     create(configuration, glConfiguration);
 }
@@ -279,10 +282,9 @@ void AbstractXApplication::viewportEvent(ViewportEvent&) {}
 void AbstractXApplication::keyPressEvent(KeyEvent&) {}
 void AbstractXApplication::keyReleaseEvent(KeyEvent&) {}
 
-#ifdef MAGNUM_BUILD_DEPRECATED
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 namespace {
 
-CORRADE_IGNORE_DEPRECATED_PUSH
 AbstractXApplication::MouseEvent::Button pointerToButton(const AbstractXApplication::Pointer pointer) {
     switch(pointer) {
         case AbstractXApplication::Pointer::MouseLeft:
@@ -295,52 +297,42 @@ AbstractXApplication::MouseEvent::Button pointerToButton(const AbstractXApplicat
 
     CORRADE_INTERNAL_ASSERT_UNREACHABLE();
 }
-CORRADE_IGNORE_DEPRECATED_POP
 
 }
 #endif
 
 void AbstractXApplication::pointerPressEvent(PointerEvent& event) {
-    #ifdef MAGNUM_BUILD_DEPRECATED
-    CORRADE_IGNORE_DEPRECATED_PUSH
+    #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
     /* The positions are reported in integers in the first place, no need to
        round anything */
     MouseEvent mouseEvent{pointerToButton(event.pointer()), event._modifiers, Vector2i{event.position()}};
     mousePressEvent(mouseEvent);
-    CORRADE_IGNORE_DEPRECATED_POP
     #else
     static_cast<void>(event);
     #endif
 }
 
-#ifdef MAGNUM_BUILD_DEPRECATED
-CORRADE_IGNORE_DEPRECATED_PUSH
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 void AbstractXApplication::mousePressEvent(MouseEvent&) {}
-CORRADE_IGNORE_DEPRECATED_POP
 #endif
 
 void AbstractXApplication::pointerReleaseEvent(PointerEvent& event) {
-    #ifdef MAGNUM_BUILD_DEPRECATED
-    CORRADE_IGNORE_DEPRECATED_PUSH
+    #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
     /* The positions are reported in integers in the first place, no need to
        round anything */
     MouseEvent mouseEvent{pointerToButton(event.pointer()), event._modifiers, Vector2i{event.position()}};
     mouseReleaseEvent(mouseEvent);
-    CORRADE_IGNORE_DEPRECATED_POP
     #else
     static_cast<void>(event);
     #endif
 }
 
-#ifdef MAGNUM_BUILD_DEPRECATED
-CORRADE_IGNORE_DEPRECATED_PUSH
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 void AbstractXApplication::mouseReleaseEvent(MouseEvent&) {}
-CORRADE_IGNORE_DEPRECATED_POP
 #endif
 
 void AbstractXApplication::pointerMoveEvent(PointerMoveEvent& event) {
-    #ifdef MAGNUM_BUILD_DEPRECATED
-    CORRADE_IGNORE_DEPRECATED_PUSH
+    #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
     /* If the event is due to some button being additionally pressed or one
        button from a larger set being released, delegate to a press/release
        event instead */
@@ -353,27 +345,22 @@ void AbstractXApplication::pointerMoveEvent(PointerMoveEvent& event) {
         MouseMoveEvent mouseEvent{event._modifiers, Vector2i{event.position()}};
         mouseMoveEvent(mouseEvent);
     }
-    CORRADE_IGNORE_DEPRECATED_POP
     #else
     static_cast<void>(event);
     #endif
 }
 
-#ifdef MAGNUM_BUILD_DEPRECATED
-CORRADE_IGNORE_DEPRECATED_PUSH
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 void AbstractXApplication::mouseMoveEvent(MouseMoveEvent&) {}
-CORRADE_IGNORE_DEPRECATED_POP
 #endif
 
 void AbstractXApplication::scrollEvent(ScrollEvent& event) {
-    #ifdef MAGNUM_BUILD_DEPRECATED
-    CORRADE_IGNORE_DEPRECATED_PUSH
+    #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
     /* The positions are reported in integers in the first place, no need to
        round anything */
     MouseEvent e{event.offset().y() > 0.0f ? MouseEvent::Button::WheelUp : MouseEvent::Button::WheelDown, event._modifiers, Vector2i{event.position()}};
     mousePressEvent(e);
     mouseReleaseEvent(e);
-    CORRADE_IGNORE_DEPRECATED_POP
     #else
     static_cast<void>(event);
     #endif
@@ -394,5 +381,6 @@ AbstractXApplication::Pointers AbstractXApplication::KeyEvent::pointers() const 
 AbstractXApplication::Pointers AbstractXApplication::ScrollEvent::pointers() const {
     return buttonsToPointers(_modifiers);
 }
+CORRADE_IGNORE_DEPRECATED_POP
 
 }}

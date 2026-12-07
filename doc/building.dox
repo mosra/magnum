@@ -605,15 +605,15 @@ going to build any of the @ref example-index "examples", you'll need it.
 -   `MAGNUM_WITH_GLFWAPPLICATION` --- Build the
     @ref Platform::GlfwApplication "GlfwApplication" library. Depends on
     [GLFW](https://www.glfw.org).
--   `MAGNUM_WITH_GLXAPPLICATION` --- Build the
-    @ref Platform::GlxApplication "GlxApplication" library. Depends on **X11**.
-    Requires `MAGNUM_TARGET_GL` to be enabled.
+-   `MAGNUM_WITH_GLXAPPLICATION` @m_class{m-label m-danger} **deprecated** ---
+    Build the @ref Platform::GlxApplication "GlxApplication" library. Depends
+    on **X11**. Enables also building of the @ref GL library.
 -   `MAGNUM_WITH_SDL2APPLICATION` --- Build the
     @ref Platform::Sdl2Application "Sdl2Application" library. Depends on
     [SDL2](https://www.libsdl.org).
--   `MAGNUM_WITH_XEGLAPPLICATION` --- Build the
-    @ref Platform::XEglApplication "XEglApplication" library. Enables also
-    building of the @ref GL library.
+-   `MAGNUM_WITH_XEGLAPPLICATION` @m_class{m-label m-danger} **deprecated** ---
+    Build the @ref Platform::XEglApplication "XEglApplication" library. Depends
+    on **X11**. Enables also building of the @ref GL library.
 -   `MAGNUM_WITH_WINDOWLESSCGLAPPLICATION` --- Build the
     @ref Platform::WindowlessCglApplication "WindowlessCglApplication" library.
     Requires `MAGNUM_TARGET_GL` to be enabled.

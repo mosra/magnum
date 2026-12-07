@@ -27,13 +27,17 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#if defined(MAGNUM_BUILD_DEPRECATED) && defined(MAGNUM_TARGET_GL)
 /** @file
  * @brief Class @ref Magnum::Platform::AbstractXApplication
+ * @m_deprecated_since_latest Use @ref Magnum/Platform/Sdl2Application.h or
+ *      @ref Magnum/Platform/GlfwApplication.h instead
  */
+#endif
 
 #include "Magnum/configure.h"
 
-#ifdef MAGNUM_TARGET_GL
+#if defined(MAGNUM_BUILD_DEPRECATED) && defined(MAGNUM_TARGET_GL)
 #include <Corrade/Containers/EnumSet.h>
 #include <Corrade/Containers/Optional.h>
 #include <Corrade/Containers/Pointer.h>
@@ -66,9 +70,13 @@ typedef int Bool;
 #include "Magnum/Platform/Platform.h"
 #include "Magnum/Platform/GLContext.h"
 
-#ifdef MAGNUM_BUILD_DEPRECATED
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 /* Some APIs used to take or return a std::string before */
 #include <Corrade/Containers/StringStl.h>
+#endif
+
+#ifndef _MAGNUM_NO_DEPRECATED_XAPPLICATION
+CORRADE_DEPRECATED_FILE("use Magnum/Platform/Sdl2Application.h or Magnum/Platform/GlfwApplication.h instead")
 #endif
 
 namespace Magnum { namespace Platform {
@@ -79,6 +87,8 @@ namespace Implementation {
 
 /** @nosubgrouping
 @brief Base for X11-based applications
+@m_deprecated_since_latest Use @ref Sdl2Application or @ref GlfwApplication
+    instead
 
 Supports keyboard and mouse handling. See @ref platform for brief introduction.
 
@@ -89,7 +99,7 @@ Supports keyboard and mouse handling. See @ref platform for brief introduction.
     @ref MAGNUM_TARGET_GL enabled (done by default). See @ref building-features
     for more information.
 */
-class AbstractXApplication {
+class CORRADE_DEPRECATED("use Sdl2Application or GlfwApplication instead") AbstractXApplication {
     public:
         /** @brief Application arguments */
         struct Arguments {
@@ -107,7 +117,7 @@ class AbstractXApplication {
         class KeyEvent;
         class PointerEvent;
         class PointerMoveEvent;
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         class MouseEvent;
         class MouseMoveEvent;
         #endif
@@ -347,7 +357,7 @@ class AbstractXApplication {
          */
         virtual void pointerPressEvent(PointerEvent& event);
 
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /**
          * @brief Mouse press event
          * @m_deprecated_since_latest Use @ref pointerPressEvent() instead,
@@ -375,7 +385,7 @@ class AbstractXApplication {
          */
         virtual void pointerReleaseEvent(PointerEvent& event);
 
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /**
          * @brief Mouse release event
          * @m_deprecated_since_latest Use @ref pointerReleaseEvent() instead,
@@ -406,7 +416,7 @@ class AbstractXApplication {
          */
         virtual void pointerMoveEvent(PointerMoveEvent& event);
 
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /**
          * @brief Mouse move event
          * @m_deprecated_since_latest Use @ref pointerMoveEvent() instead,
@@ -425,9 +435,9 @@ class AbstractXApplication {
          * Called when a scrolling device is used (mouse wheel or scrolling
          * area on a touchpad).
          *
-         * On builds with @ref MAGNUM_BUILD_DEPRECATED enabled, default
-         * implementation delegates to @ref mousePressEvent() and
-         * @ref mouseReleaseEvent() with @ref MouseEvent::Button::WheelDown and
+         * For backwards compatibility, default implementation delegates to
+         * @ref mousePressEvent() and @ref mouseReleaseEvent() with
+         * @ref MouseEvent::Button::WheelDown and
          * @ref MouseEvent::Button::WheelUp.
          * @see @ref platform-windowed-pointer-events
          */
@@ -449,7 +459,7 @@ class AbstractXApplication {
         explicit AbstractXApplication(Implementation::AbstractContextHandler<GLConfiguration, Display*, VisualID, Window>* contextHandler, const Arguments& arguments, NoCreateT);
 
     private:
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /* Calls the base pointer*Event() in order to delegate to deprecated
            mouse events */
         template<class> friend class BasicScreenedApplication;
@@ -474,7 +484,6 @@ class AbstractXApplication {
         Containers::Optional<Platform::GLContext> _context;
         int _exitCode = 0;
 
-        /** @todo Get this from the created window */
         Vector2i _windowSize;
 
         Flags _flags;
@@ -526,7 +535,9 @@ enum class AbstractXApplication::Modifier: unsigned int {
     NumLock = Mod2Mask
 };
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 CORRADE_ENUMSET_OPERATORS(AbstractXApplication::Modifiers)
+CORRADE_IGNORE_DEPRECATED_POP
 
 /**
 @brief Key
@@ -908,7 +919,9 @@ enum class AbstractXApplication::Pointer: UnsignedByte {
     MouseRight = 1 << 2
 };
 
+CORRADE_IGNORE_DEPRECATED_PUSH
 CORRADE_ENUMSET_OPERATORS(AbstractXApplication::Pointers)
+CORRADE_IGNORE_DEPRECATED_POP
 
 /**
 @brief OpenGL context configuration
@@ -916,7 +929,6 @@ CORRADE_ENUMSET_OPERATORS(AbstractXApplication::Pointers)
 Double-buffered OpenGL context.
 @see @ref GlxApplication::GlxApplication(), @ref XEglApplication::XEglApplication(),
     @ref Configuration, @ref create(), @ref tryCreate()
-@todo GLX_ARB_create_context_robustness/EGL_EXT_create_context_robustness
 */
 class AbstractXApplication::GLConfiguration: public GL::Context::Configuration {
     public:
@@ -1130,7 +1142,7 @@ class AbstractXApplication::ViewportEvent {
 */
 class AbstractXApplication::InputEvent {
     public:
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /**
          * @brief @copybrief AbstractXApplication::Modifier
          * @m_deprecated_since_latest Use @ref AbstractXApplication::Modifier
@@ -1187,17 +1199,15 @@ class AbstractXApplication::InputEvent {
             return AbstractXApplication::Modifiers(_modifiers & (ShiftMask|ControlMask|Mod1Mask|Mod5Mask|LockMask|Mod2Mask));
         }
 
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /**
          * @brief Mouse buttons
          * @m_deprecated_since_latest Use @ref KeyEvent::pointers() or
          *      @ref PointerMoveEvent::pointers() instead.
          */
-        CORRADE_IGNORE_DEPRECATED_PUSH
         CORRADE_DEPRECATED("use pointers() instead") Buttons buttons() const {
             return Buttons(_modifiers & (Button1Mask|Button2Mask|Button3Mask));
         }
-        CORRADE_IGNORE_DEPRECATED_POP
         #endif
 
     #ifndef DOXYGEN_GENERATING_OUTPUT
@@ -1214,7 +1224,7 @@ class AbstractXApplication::InputEvent {
         bool _accepted;
 };
 
-#ifdef MAGNUM_BUILD_DEPRECATED
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 CORRADE_IGNORE_DEPRECATED_PUSH
 CORRADE_ENUMSET_OPERATORS(AbstractXApplication::InputEvent::Buttons)
 CORRADE_IGNORE_DEPRECATED_POP
@@ -1228,7 +1238,7 @@ CORRADE_IGNORE_DEPRECATED_POP
 */
 class AbstractXApplication::KeyEvent: public AbstractXApplication::InputEvent {
     public:
-        #ifdef MAGNUM_BUILD_DEPRECATED
+        #ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
         /**
          * @brief @copybrief AbstractXApplication::Key
          * @m_deprecated_since_latest Use @ref AbstractXApplication::Key
@@ -1328,7 +1338,7 @@ class AbstractXApplication::PointerEvent: public InputEvent {
         const Vector2 _position;
 };
 
-#ifdef MAGNUM_BUILD_DEPRECATED
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 /**
 @brief Mouse event
 @m_deprecated_since_latest Use @ref PointerEvent, @ref pointerPressEvent() and
@@ -1468,7 +1478,7 @@ class AbstractXApplication::PointerMoveEvent: public InputEvent {
         const Vector2 _position;
 };
 
-#ifdef MAGNUM_BUILD_DEPRECATED
+#ifdef MAGNUM_BUILD_DEPRECATED /* Keeping these nested macros for clarity */
 /**
 @brief Mouse move event
 @m_deprecated_since_latest Use @ref PointerMoveEvent and
@@ -1532,7 +1542,9 @@ class AbstractXApplication::ScrollEvent: public InputEvent {
 };
 
 }}
-#else
+#elif !defined(MAGNUM_BUILD_DEPRECATED)
+#error use Magnum/Platform/Sdl2Application.h or Magnum/Platform/GlfwApplication.h instead
+#elif !defined(MAGNUM_TARGET_GL)
 #error this header is available only in the OpenGL build
 #endif
 

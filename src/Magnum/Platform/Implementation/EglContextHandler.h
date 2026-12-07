@@ -63,6 +63,7 @@ typedef EGLInt VisualId;
 
 Used in XEglApplication.
 */
+CORRADE_IGNORE_DEPRECATED_PUSH
 class EglContextHandler: public AbstractContextHandler<AbstractXApplication::GLConfiguration, EGLNativeDisplayType, VisualId, EGLNativeWindowType> {
     public:
         explicit EglContextHandler() = default;
@@ -85,6 +86,7 @@ class EglContextHandler: public AbstractContextHandler<AbstractXApplication::GLC
         EGLSurface surface;
         EGLContext context;
 };
+CORRADE_IGNORE_DEPRECATED_POP
 
 }}}
 

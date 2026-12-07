@@ -71,9 +71,7 @@
 #  AndroidApplication           - Android application
 #  EmscriptenApplication        - Emscripten application
 #  GlfwApplication              - GLFW application
-#  GlxApplication               - GLX application
 #  Sdl2Application              - SDL2 application
-#  XEglApplication              - X/EGL application
 #  WindowlessCglApplication     - Windowless CGL application
 #  WindowlessEglApplication     - Windowless EGL application
 #  WindowlessGlxApplication     - Windowless GLX application
@@ -99,8 +97,10 @@
 #  al-info                      - magnum-al-info executable
 #
 # If Magnum is built with MAGNUM_BUILD_DEPRECATED enabled, these additional
-# plugins are available for backwards compatibility purposes:
+# libraries and plugins are available for backwards compatibility purposes:
 #
+#  GlxApplication               - GLX application
+#  XEglApplication              - X/EGL application
 #  MagnumFont                   - Magnum bitmap font plugin
 #  MagnumFontConverter          - Magnum bitmap font converter plugin
 #
@@ -446,7 +446,7 @@ elseif(CORRADE_TARGET_APPLE AND NOT MAGNUM_TARGET_GLES)
     list(APPEND _MAGNUM_LIBRARY_COMPONENTS WindowlessCglApplication CglContext)
 endif()
 if(CORRADE_TARGET_UNIX AND NOT CORRADE_TARGET_APPLE)
-    list(APPEND _MAGNUM_LIBRARY_COMPONENTS GlxApplication XEglApplication WindowlessGlxApplication GlxContext)
+    list(APPEND _MAGNUM_LIBRARY_COMPONENTS WindowlessGlxApplication GlxContext)
 endif()
 if(CORRADE_TARGET_WINDOWS)
     list(APPEND _MAGNUM_LIBRARY_COMPONENTS WindowlessWglApplication WglContext)
@@ -542,8 +542,6 @@ if(MAGNUM_TARGET_GL)
     list(APPEND _MAGNUM_GlfwApplication_DEPENDENCIES GL)
 endif()
 
-set(_MAGNUM_GlxApplication_DEPENDENCIES GL)
-
 set(_MAGNUM_Sdl2Application_DEPENDENCIES )
 if(MAGNUM_TARGET_GL)
     list(APPEND _MAGNUM_Sdl2Application_DEPENDENCIES GL)
@@ -554,7 +552,6 @@ set(_MAGNUM_WindowlessEglApplication_DEPENDENCIES GL)
 set(_MAGNUM_WindowlessGlxApplication_DEPENDENCIES GL)
 set(_MAGNUM_WindowlessIosApplication_DEPENDENCIES GL)
 set(_MAGNUM_WindowlessWglApplication_DEPENDENCIES GL)
-set(_MAGNUM_XEglApplication_DEPENDENCIES GL)
 set(_MAGNUM_CglContext_DEPENDENCIES GL)
 set(_MAGNUM_EglContext_DEPENDENCIES GL)
 set(_MAGNUM_GlxContext_DEPENDENCIES GL)
@@ -572,6 +569,13 @@ foreach(_component ${_MAGNUM_PLUGIN_COMPONENTS})
         list(APPEND _MAGNUM_${_component}_DEPENDENCIES Text TextureTools)
     endif()
 endforeach()
+
+# GlxApplication and XEglApplication, available only on a deprecated build
+if(MAGNUM_BUILD_DEPRECATED AND CORRADE_TARGET_UNIX AND NOT CORRADE_TARGET_APPLE)
+    list(APPEND _MAGNUM_LIBRARY_COMPONENTS GlxApplication XEglApplication)
+    set(_MAGNUM_GlxApplication_DEPENDENCIES GL)
+    set(_MAGNUM_XEglApplication_DEPENDENCIES GL)
+endif()
 
 # MagnumFont and MagnumFontConverter, available only on a deprecated build
 if(MAGNUM_BUILD_DEPRECATED)

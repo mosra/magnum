@@ -26,20 +26,28 @@
     DEALINGS IN THE SOFTWARE.
 */
 
+#if defined(MAGNUM_BUILD_DEPRECATED) && defined(MAGNUM_TARGET_GL)
 /** @file
  * @brief Class @ref Magnum::Platform::XEglApplication, macro @ref MAGNUM_XEGLAPPLICATION_MAIN()
+ * @m_deprecated_since_latest Use @ref Magnum/Platform/Sdl2Application.h or
+ *      @ref Magnum/Platform/GlfwApplication.h instead
  */
+#endif
 
 #include "Magnum/configure.h"
 
-#ifdef MAGNUM_TARGET_GL
+#if defined(MAGNUM_BUILD_DEPRECATED) && defined(MAGNUM_TARGET_GL)
 #include "Magnum/Platform/Platform.h"
 #include "Magnum/Platform/AbstractXApplication.h"
+
+/* File deprecation warning printed in AbstractXApplication.h above */
 
 namespace Magnum { namespace Platform {
 
 /**
 @brief X/EGL application
+@m_deprecated_since_latest Use @ref Sdl2Application or @ref GlfwApplication
+    instead
 
 @m_keywords{Application}
 
@@ -101,7 +109,7 @@ If no other application header is included, this class is also aliased to
     @ref MAGNUM_TARGET_GL enabled (done by default). See @ref building-features
     for more information.
 */
-class XEglApplication: public AbstractXApplication {
+class CORRADE_DEPRECATED("use Sdl2Application or GlfwApplication instead") XEglApplication: public AbstractXApplication {
     public:
         /**
          * @brief Construct with an OpenGL context
@@ -115,10 +123,14 @@ class XEglApplication: public AbstractXApplication {
          * more information. The program exits if the context cannot be
          * created, see @ref tryCreate() for an alternative.
          */
+        CORRADE_IGNORE_DEPRECATED_PUSH
         explicit XEglApplication(const Arguments& arguments, const Configuration& configuration = Configuration{}, const GLConfiguration& glConfiguration = GLConfiguration{});
+        CORRADE_IGNORE_DEPRECATED_POP
 
         /** @copydoc Sdl2Application::Sdl2Application(const Arguments&, NoCreateT) */
+        CORRADE_IGNORE_DEPRECATED_PUSH
         explicit XEglApplication(const Arguments& arguments, NoCreateT);
+        CORRADE_IGNORE_DEPRECATED_POP
 
     protected:
         /* Nobody will need to have (and delete) XEglApplication*, thus this is
@@ -129,6 +141,8 @@ class XEglApplication: public AbstractXApplication {
 /** @hideinitializer
 @brief Entry point for X/EGL-based applications
 @param className Class name
+@m_deprecated_since_latest Use @relativeref{Magnum,Platform::Sdl2Application}
+    or @relativeref{Magnum,Platform::GlfwApplication} instead
 
 @m_keywords{MAGNUM_APPLICATION_MAIN()}
 
@@ -147,6 +161,9 @@ int main(int argc, char** argv) {
 When no other application header is included this macro is also aliased to
 @cpp MAGNUM_APPLICATION_MAIN() @ce.
 */
+/* Not adding CORRADE_DEPRECATED_MACRO() for this, as it's used through the
+   MAGNUM_APPLICATION_MAIN() alias and would cause just a lot of impossible to
+   suppress noise. Warnings for the Application typedef etc. are enough. */
 #define MAGNUM_XEGLAPPLICATION_MAIN(className)                              \
     int main(int argc, char** argv) {                                       \
         className app({argc, argv});                                        \
@@ -155,9 +172,11 @@ When no other application header is included this macro is also aliased to
 
 #ifndef DOXYGEN_GENERATING_OUTPUT
 #ifndef MAGNUM_APPLICATION_MAIN
-typedef XEglApplication Application;
-typedef BasicScreen<XEglApplication> Screen;
-typedef BasicScreenedApplication<XEglApplication> ScreenedApplication;
+CORRADE_IGNORE_DEPRECATED_PUSH
+typedef CORRADE_DEPRECATED("use Sdl2Application or GlfwApplication instead") XEglApplication Application;
+typedef CORRADE_DEPRECATED("use Sdl2Application or GlfwApplication instead") BasicScreen<XEglApplication> Screen;
+typedef CORRADE_DEPRECATED("use Sdl2Application or GlfwApplication instead") BasicScreenedApplication<XEglApplication> ScreenedApplication;
+CORRADE_IGNORE_DEPRECATED_POP
 #define MAGNUM_APPLICATION_MAIN(className) MAGNUM_XEGLAPPLICATION_MAIN(className)
 #else
 #undef MAGNUM_APPLICATION_MAIN
@@ -165,7 +184,9 @@ typedef BasicScreenedApplication<XEglApplication> ScreenedApplication;
 #endif
 
 }}
-#else
+#elif !defined(MAGNUM_BUILD_DEPRECATED)
+#error use Magnum/Platform/Sdl2Application.h or Magnum/Platform/GlfwApplication.h instead
+#elif !defined(MAGNUM_TARGET_GL)
 #error this header is available only in the OpenGL build
 #endif
 
