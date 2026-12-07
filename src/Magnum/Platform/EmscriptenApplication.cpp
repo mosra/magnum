@@ -319,6 +319,8 @@ bool EmscriptenApplication::tryCreate(const Configuration& configuration) {
     }
     #endif
 
+    CORRADE_ASSERT(!_callback, "Platform::EmscriptenApplication::tryCreate(): window already created", false);
+
     std::ostream* verbose = _verboseLog ? Debug::output() : nullptr;
 
     _canvasTarget = canvasId();
@@ -369,8 +371,8 @@ bool EmscriptenApplication::tryCreate(const Configuration& configuration) {
 bool EmscriptenApplication::tryCreate(const Configuration& configuration, const GLConfiguration& glConfiguration) {
     CORRADE_ASSERT(!(configuration.flags() & Configuration::Flag::Contextless),
         "Platform::EmscriptenApplication::tryCreate(): cannot pass Configuration::Flag::Contextless when creating an OpenGL context", false);
-    CORRADE_ASSERT(_context->version() == GL::Version::None,
-        "Platform::EmscriptenApplication::tryCreate(): window with OpenGL context already created", false);
+    CORRADE_ASSERT(!_callback && _context->version() == GL::Version::None,
+        "Platform::EmscriptenApplication::tryCreate(): window or OpenGL context already created", false);
 
     /* Create emscripten WebGL context */
     EmscriptenWebGLContextAttributes attrs;
