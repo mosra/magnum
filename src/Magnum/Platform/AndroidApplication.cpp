@@ -258,15 +258,41 @@ void AndroidApplication::commandEvent(android_app* state, int32_t cmd) {
                 data.instance->blurEvent(e);
         } break;
 
-        case APP_CMD_CONFIG_CHANGED: {
-            /* This says "the current device configuration has changed", which
-               is about as vague as it can get. It seems to be that this gets
-               emitted when screen orientation changes, for example. Fire the
-               viewport event in this case. */
+        /* This is fired when screen orientation changes, followed by
+           APP_CMD_WINDOW_RESIZED, but at this point the window size is not yet
+           updated for some reason so sending a viewport event from here would
+           use stale values. So far we don't need to handle anything else
+           here. */
+        case APP_CMD_CONFIG_CHANGED:
+            break;
+
+        /* This is fired after APP_CMD_CONFIG_CHANGED when screen orientation
+           changes, followed by APP_CMD_WINDOW_REDRAW_NEEDED. At this point the
+           window size is updated already so the viewport event gets the
+           correct values, but if *both* drawEvent() isn't made right after
+           *and* again in APP_CMD_WINDOW_REDRAW_NEEDED after, the window stays
+           in the original wrong orientation for some reason.  */
+        case APP_CMD_WINDOW_RESIZED: {
             ViewportEvent e{{ANativeWindow_getWidth(data.instance->_state->window),
                              ANativeWindow_getHeight(data.instance->_state->window)}};
             data.instance->viewportEvent(e);
+            data.instance->drawEvent();
         } break;
+
+        /* This is fired after APP_CMD_WINDOW_RESIZED when screen orientation
+           changes, but it doesn't give a window size any different than what
+           it reported before. We don't use content rect in state->contentRect
+           for anything so this doesn't require any special handling. */
+        case APP_CMD_CONTENT_RECT_CHANGED:
+            break;
+
+        /* This is fired after APP_CMD_CONTENT_RECT_CHANGED when screen
+           orientation changes. Even though drawEvent() is called above, it has
+           to be called again here as otherwise the window stays in the
+           original wrong orientation for some reason. */
+        case APP_CMD_WINDOW_REDRAW_NEEDED:
+            data.instance->drawEvent();
+            break;
     }
 }
 
