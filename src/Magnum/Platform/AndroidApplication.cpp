@@ -80,14 +80,20 @@ AndroidApplication::AndroidApplication(const Arguments& arguments, NoCreateT): _
 }
 
 AndroidApplication::~AndroidApplication() {
-    /* Destroy Magnum context first to avoid it potentially accessing the
-       now-destroyed GL context after */
-    _context = Containers::NullOpt;
+    /* Either all four should be there or none */
+    if(_glContext) {
+        CORRADE_INTERNAL_ASSERT(_context->version() != GL::Version::None && _surface && _display);
 
-    eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    eglDestroyContext(_display, _glContext);
-    eglDestroySurface(_display, _surface);
-    eglTerminate(_display);
+        /* Destroy Magnum context first to avoid it potentially accessing the
+           now-destroyed GL context after */
+        _context = Containers::NullOpt;
+
+        eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        eglDestroyContext(_display, _glContext);
+        eglDestroySurface(_display, _surface);
+        eglTerminate(_display);
+
+    } else CORRADE_INTERNAL_ASSERT(_context->version() == GL::Version::None && !_surface && !_display);
 }
 
 ANativeActivity* AndroidApplication::nativeActivity() {

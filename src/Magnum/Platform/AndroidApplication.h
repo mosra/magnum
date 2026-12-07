@@ -580,9 +580,9 @@ class AndroidApplication {
         android_app* const _state;
         Flags _flags;
 
-        EGLDisplay _display;
-        EGLSurface _surface;
-        EGLContext _glContext;
+        EGLDisplay _display = nullptr;
+        EGLSurface _surface = nullptr;
+        EGLContext _glContext = nullptr;
 
         /* We have no way to query previous pointer positions, so we have to
            maintain them like this. For pointers capable of hover (mouse, pen)
