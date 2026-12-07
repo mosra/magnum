@@ -111,13 +111,26 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
         0, 0, 0
     };
     const int pixelFormat = ChoosePixelFormat(deviceContext, &pfd);
-    SetPixelFormat(deviceContext, pixelFormat, &pfd);
+    if(!pixelFormat) {
+        Error{} << "Platform::WindowlessWglContext: cannot choose pixel format:" << GetLastError();
+        ReleaseDC(window, deviceContext);
+        DestroyWindow(window);
+        return;
+    }
+    /* If choosing the format succeeded, I assume setting it works too */
+    CORRADE_INTERNAL_ASSERT_OUTPUT(SetPixelFormat(deviceContext, pixelFormat, &pfd));
 
     /* Create temporary context so we are able to get the pointer to
        wglCreateContextAttribsARB(). To avoid messing up the app state we need
        to save the old active context and then restore it later. */
     const HGLRC currentContext = wglGetCurrentContext();
     const HGLRC temporaryContext = wglCreateContext(deviceContext);
+    if(!temporaryContext) {
+        Error{} << "Platform::WindowlessWglContext: cannot create temporary context:" << GetLastError();
+        ReleaseDC(window, deviceContext);
+        DestroyWindow(window);
+        return;
+    }
     if(!wglMakeCurrent(deviceContext, temporaryContext)) {
         Error{} << "Platform::WindowlessWglContext: cannot make temporary context current:" << GetLastError();
         wglDeleteContext(temporaryContext);
