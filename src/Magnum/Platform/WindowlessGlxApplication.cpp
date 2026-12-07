@@ -83,36 +83,40 @@ struct XlibErrorHandler {
 }
 
 WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configuration& configuration, GLContext* const magnumContext) {
-    _display = XOpenDisplay(nullptr);
+    Display* const display = XOpenDisplay(nullptr);
 
     /* Check version */
     int major, minor;
-    glXQueryVersion(_display, &major, &minor);
+    glXQueryVersion(display, &major, &minor);
     if(major == 1 && minor < 4) {
         Error{} << "Platform::WindowlessGlxContext: GLX version 1.4 or greater is required";
+        XCloseDisplay(display);
         return;
     }
 
     /* Choose config */
     int configCount = 0;
     constexpr static const int fbAttributes[] = { None };
-    GLXFBConfig* configs = glXChooseFBConfig(_display, DefaultScreen(_display), fbAttributes, &configCount);
+    GLXFBConfig* configs = glXChooseFBConfig(display, DefaultScreen(display), fbAttributes, &configCount);
     if(!configCount) {
         Error{} << "Platform::WindowlessGlxContext: no supported framebuffer configuration found";
+        XCloseDisplay(display);
         return;
     }
     Containers::ScopeGuard freeConfigs{configs, XFree};
 
-    /* Create pbuffer */
+    /* Create pbuffer. This is not expected to fail. */
     constexpr static const int pbufferAttributes[] = {
         GLX_PBUFFER_WIDTH,  32,
         GLX_PBUFFER_HEIGHT, 32,
         None
     };
-    _pbuffer = glXCreatePbuffer(_display, configs[0], pbufferAttributes);
+    const GLXPbuffer pbuffer = glXCreatePbuffer(display, configs[0], pbufferAttributes);
+    CORRADE_INTERNAL_ASSERT(pbuffer);
 
     /* Get pointer to proper context creation function */
     const PFNGLXCREATECONTEXTATTRIBSARBPROC glXCreateContextAttribsARB = reinterpret_cast<PFNGLXCREATECONTEXTATTRIBSARBPROC>(glXGetProcAddress(reinterpret_cast<const GLubyte*>("glXCreateContextAttribsARB")));
+    CORRADE_INTERNAL_ASSERT(glXCreateContextAttribsARB);
 
     /* Request debug context if GpuValidation is enabled either via the
        configuration or via command-line */
@@ -158,19 +162,20 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
 
     CORRADE_INTERNAL_ASSERT(nextAttribute < Containers::arraySize(contextAttributes));
 
+    GLXContext context;
     {
-        XlibErrorHandler eh{_display};
-        _context = glXCreateContextAttribsARB(_display, configs[0], configuration.sharedContext(), True, contextAttributes);
+        XlibErrorHandler eh{display};
+        context = glXCreateContextAttribsARB(display, configs[0], configuration.sharedContext(), True, contextAttributes);
     }
 
     #ifndef MAGNUM_TARGET_GLES
     /* Fall back to (forward compatible) GL 2.1 if core context creation fails */
-    if(!_context) {
+    if(!context) {
         Warning w;
         w << "Platform::WindowlessGlxContext: cannot create core context, falling back to compatibility context";
         if(xlibErrorCode != Success) {
             char buffer[256];
-            XGetErrorText(_display, xlibErrorCode, buffer, sizeof(buffer));
+            XGetErrorText(display, xlibErrorCode, buffer, sizeof(buffer));
             w << Debug::nospace << ":" << buffer;
         }
 
@@ -198,8 +203,8 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
         CORRADE_INTERNAL_ASSERT(nextFallbackAttribute < Containers::arraySize(fallbackContextAttributes));
 
         {
-            XlibErrorHandler eh{_display};
-            _context = glXCreateContextAttribsARB(_display, configs[0], configuration.sharedContext(), True, fallbackContextAttributes);
+            XlibErrorHandler eh{display};
+            context = glXCreateContextAttribsARB(display, configs[0], configuration.sharedContext(), True, fallbackContextAttributes);
         }
 
     /* Fall back to (forward compatible) GL 2.1 if we are on binary NVidia/AMD
@@ -213,8 +218,11 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
         GLXDrawable currentDrawable = glXGetCurrentDrawable();
         GLXDrawable currentReadDrawable = glXGetCurrentReadDrawable();
         GLXContext currentContext = glXGetCurrentContext();
-        if(!glXMakeContextCurrent(_display, _pbuffer, _pbuffer, _context)) {
+        if(!glXMakeContextCurrent(display, pbuffer, pbuffer, context)) {
             Error{} << "Platform::WindowlessGlxContext: cannot make context current";
+            glXDestroyContext(display, context);
+            glXDestroyPbuffer(display, pbuffer);
+            XCloseDisplay(display);
             return;
         }
 
@@ -228,7 +236,7 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
             /* Schedule the core context for destruction. It was made current
                above so the actual destruction happens only after the
                glXMakeContextCurrent() call below. */
-            glXDestroyContext(_display, _context);
+            glXDestroyContext(display, context);
 
             /* Create a compatibility context instead */
             /** @todo duplicated three times, do better */
@@ -256,28 +264,39 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
             CORRADE_INTERNAL_ASSERT(nextFallbackAttribute < Containers::arraySize(fallbackContextAttributes));
 
             {
-                XlibErrorHandler eh{_display};
-                _context = glXCreateContextAttribsARB(_display, configs[0], configuration.sharedContext(), True, fallbackContextAttributes);
+                XlibErrorHandler eh{display};
+                context = glXCreateContextAttribsARB(display, configs[0], configuration.sharedContext(), True, fallbackContextAttributes);
             }
         }
 
         /* Revert back the old context. This isn't expected to fail as the
            context was current right before. */
-        CORRADE_INTERNAL_ASSERT_OUTPUT(glXMakeContextCurrent(_display, currentDrawable, currentReadDrawable, currentContext));
+        CORRADE_INTERNAL_ASSERT_OUTPUT(glXMakeContextCurrent(display, currentDrawable, currentReadDrawable, currentContext));
     }
     #else
     static_cast<void>(magnumContext);
     #endif
 
-    if(!_context) {
+    if(!context) {
         Error e;
         e << "Platform::WindowlessGlxContext: cannot create context";
         if(xlibErrorCode != Success) {
             char buffer[256];
-            XGetErrorText(_display, xlibErrorCode, buffer, sizeof(buffer));
+            XGetErrorText(display, xlibErrorCode, buffer, sizeof(buffer));
             e << Debug::nospace << ":" << buffer;
         }
+        glXDestroyPbuffer(display, pbuffer);
+        XCloseDisplay(display);
+        return;
     }
+
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a creation failure would result in _context etc.
+       set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_display && !_pbuffer && !_context);
+    _display = display;
+    _pbuffer = pbuffer;
+    _context = context;
 }
 
 WindowlessGlxContext::WindowlessGlxContext(WindowlessGlxContext&& other) noexcept: _display{other._display}, _pbuffer{other._pbuffer}, _context{other._context} {
