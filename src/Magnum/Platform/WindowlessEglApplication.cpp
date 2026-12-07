@@ -100,12 +100,16 @@ bool extensionSupported(const char* const extensions, Containers::ArrayView<cons
 #endif
 
 WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, GLContext* const magnumContext) {
+    #ifdef CORRADE_TARGET_WINDOWS
+    /*mutable*/ HWND window{};
+    #endif
+    /*mutable*/ EGLDisplay display;
     #ifndef MAGNUM_TARGET_WEBGL
     /* The user provided a shared context, use the associated display
        directly. We don't call eglInitialize() in this case either -- the
        context we share with already did that on the provided display */
     if(configuration.sharedContext() != EGL_NO_CONTEXT && configuration.sharedDisplay() != EGL_NO_DISPLAY) {
-        _display = configuration.sharedDisplay();
+        display = configuration.sharedDisplay();
         _sharedContext = true;
     } else
     #endif
@@ -243,7 +247,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 CORRADE_INTERNAL_ASSERT_OUTPUT(eglQueryDevices(configuration.device() + 1, devices.data(), &count));
             }
 
-            if(!(_display = reinterpret_cast<EGLDisplay(*)(EGLenum, void*, const EGLint*)>(eglGetProcAddress("eglGetPlatformDisplayEXT"))(EGL_PLATFORM_DEVICE_EXT, devices[selectedDevice], nullptr))) {
+            if(!(display = reinterpret_cast<EGLDisplay(*)(EGLenum, void*, const EGLint*)>(eglGetProcAddress("eglGetPlatformDisplayEXT"))(EGL_PLATFORM_DEVICE_EXT, devices[selectedDevice], nullptr))) {
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get platform display for a device:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
@@ -290,20 +294,20 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             }
 
             /* Create the window */
-            _window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
+            window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
                 WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, 0, 0, wc.hInstance, 0);
 
             /* Initialize */
-            _display = eglGetDisplay(GetDC(_window));
+            display = eglGetDisplay(GetDC(window));
             #else
-            if(!(_display = eglGetDisplay(EGL_DEFAULT_DISPLAY))) {
+            if(!(display = eglGetDisplay(EGL_DEFAULT_DISPLAY))) {
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get default EGL display:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
             #endif
         }
 
-        if(!eglInitialize(_display, nullptr, nullptr)) {
+        if(!eglInitialize(display, nullptr, nullptr)) {
             Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
             return;
         }
@@ -318,6 +322,11 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         ;
     if(!eglBindAPI(api)) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
+        eglTerminate(display);
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(window)
+            DestroyWindow(window);
+        #endif
         return;
     }
 
@@ -339,13 +348,23 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     };
     EGLConfig config;
     EGLint configCount;
-    if(!eglChooseConfig(_display, attribs, &config, 1, &configCount)) {
+    if(!eglChooseConfig(display, attribs, &config, 1, &configCount)) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
+        eglTerminate(display);
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(window)
+            DestroyWindow(window);
+        #endif
         return;
     }
 
     if(!configCount) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
+        eglTerminate(display);
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(window)
+            DestroyWindow(window);
+        #endif
         return;
     }
 
@@ -400,7 +419,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     CORRADE_INTERNAL_ASSERT(nextAttribute < Containers::arraySize(attributes));
 
     #ifdef MAGNUM_TARGET_GLES
-    const Containers::StringView version = eglQueryString(_display, EGL_VERSION);
+    const Containers::StringView version = eglQueryString(display, EGL_VERSION);
 
     /* SwiftShader 3.3.0.1 blows up on encountering EGL_CONTEXT_FLAGS_KHR with
        a zero value, so erase these. It also doesn't handle them as correct
@@ -423,7 +442,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     static_cast<void>(magnumContext);
     #endif
 
-    _context = eglCreateContext(_display, config,
+    #ifndef MAGNUM_TARGET_GLES
+    /*mutable*/
+    #else
+    const
+    #endif
+    EGLContext context = eglCreateContext(display, config,
         #ifndef MAGNUM_TARGET_WEBGL
         configuration.sharedContext(),
         #else
@@ -433,7 +457,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
     #ifndef MAGNUM_TARGET_GLES
     /* Fall back to (forward compatible) GL 2.1 if core context creation fails */
-    if(!_context) {
+    if(!context) {
         Warning{} << "Platform::WindowlessEglContext: cannot create core context, falling back to compatibility context:" << Implementation::eglErrorString(eglGetError());
 
         /** @todo duplicated three times, do better */
@@ -460,7 +484,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
         CORRADE_INTERNAL_ASSERT(nextFallbackAttribute < Containers::arraySize(fallbackAttributes));
 
-        _context = eglCreateContext(_display, config, configuration.sharedContext(), fallbackAttributes);
+        context = eglCreateContext(display, config, configuration.sharedContext(), fallbackAttributes);
 
     /* Fall back to (forward compatible) GL 2.1 if we are on binary NVidia/AMD
        drivers on Linux. Instead of creating forward-compatible context with
@@ -473,8 +497,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         EGLSurface currentSurface = eglGetCurrentSurface(EGL_DRAW);
         EGLSurface currentReadSurface = eglGetCurrentSurface(EGL_READ);
         EGLContext currentContext = eglGetCurrentContext();
-        if(!eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, _context)) {
+        if(!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) {
             Error{} << "Platform::WindowlessEglContext: cannot make context current:" << Implementation::eglErrorString(eglGetError());
+            eglDestroyContext(display, context);
+            eglTerminate(display);
             return;
         }
 
@@ -491,7 +517,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             /* Schedule the core context for destruction. It was made current
                above so the actual destruction happens only after the
                eglMakeCurrent() call below. */
-            eglDestroyContext(_display, _context);
+            eglDestroyContext(display, context);
 
             /* Create a compatibility context instead */
             /** @todo duplicated three times, do better */
@@ -517,17 +543,22 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
             CORRADE_INTERNAL_ASSERT(nextFallbackAttribute < Containers::arraySize(fallbackAttributes));
 
-            _context = eglCreateContext(_display, config, configuration.sharedContext(), fallbackAttributes);
+            context = eglCreateContext(display, config, configuration.sharedContext(), fallbackAttributes);
         }
 
         /* Revert back the old context. This isn't expected to fail as the
            context was current right before. */
-        CORRADE_INTERNAL_ASSERT_OUTPUT(eglMakeCurrent(_display, currentSurface, currentReadSurface, currentContext));
+        CORRADE_INTERNAL_ASSERT_OUTPUT(eglMakeCurrent(display, currentSurface, currentReadSurface, currentContext));
     }
     #endif
 
-    if(!_context) {
+    if(!context) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
+        eglTerminate(display);
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(window)
+            DestroyWindow(window);
+        #endif
         return;
     }
 
@@ -535,8 +566,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     /* ANGLE's EGL on Windows needs has an actual window, and so it also needs
        a surface */
     /** @todo investigate if this is still needed */
-    if(!(_surface = eglCreateWindowSurface(_display, config, _window, nullptr)))
-        Error{} << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
+    const EGLSurface surface = eglCreateWindowSurface(display, config, window, nullptr);
 
     #elif defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL)
     /* Android Emulator can run with a SwiftShader GPU and thus needs some of
@@ -547,26 +577,63 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
        SwiftShader. But that's not easy either, the only vague hint that we're
        dealing with an emulator is the HOSTNAME env var, which is set to e.g.
        generic_x86, but to e.g. HWVTR on a device, so try that. */
-    const bool isSwiftShader =
+    const bool swiftShaderNeedsSurface =
         #ifndef CORRADE_TARGET_ANDROID
-        version.contains("SwiftShader"_s)
+        version.contains("SwiftShader"_s) &&
         #else
-        Containers::StringView{std::getenv("HOSTNAME")}.contains("generic"_s) && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("android-generic-hostname-might-be-swiftshader"_s))
+        Containers::StringView{std::getenv("HOSTNAME")}.contains("generic"_s) && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("android-generic-hostname-might-be-swiftshader"_s)) &&
         #endif
-        ;
+        (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("swiftshader-egl-context-needs-pbuffer"_s));
 
     /* SwiftShader 3.3 needs some pbuffer, otherwise it crashes somewhere deep
        inside when making the context current. (Android's) SwiftShader 4.0
        needs it too, but doesn't crash, only fails to make the context current
        with EGL_BAD_MATCH. Version 4.1 doesn't need this workaround anymore. */
-    if(isSwiftShader && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("swiftshader-egl-context-needs-pbuffer"_s))) {
+    /*mutable*/ EGLSurface surface{};
+    if(swiftShaderNeedsSurface) {
         EGLint surfaceAttributes[] = {
             EGL_WIDTH, 32,
             EGL_HEIGHT, 32,
             EGL_NONE
         };
-        _surface = eglCreatePbufferSurface(_display, config, surfaceAttributes);
+        surface = eglCreatePbufferSurface(display, config, surfaceAttributes);
     }
+    #endif
+
+    /* Common handling for surface being needed but failed creation on either
+       Windows or SwiftShader */
+    #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
+    if(!surface
+        #ifndef CORRADE_TARGET_WINDOWS
+        && swiftShaderNeedsSurface
+        #endif
+    ) {
+        Error{} << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
+        /* The context isn't made current at this point so unlike the
+           destructor we don't need to call eglMakeCurrent() here */
+        eglDestroyContext(_display, _context);
+        eglTerminate(display);
+        #ifdef CORRADE_TARGET_WINDOWS
+        if(window)
+            DestroyWindow(window);
+        #endif
+        return;
+    }
+    #endif
+
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a creation failure would result in _context etc.
+       set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_display && !_context);
+    _display = display;
+    _context = context;
+    #ifdef CORRADE_TARGET_WINDOWS
+    CORRADE_INTERNAL_ASSERT(!_window);
+    _window = window;
+    #endif
+    #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
+    CORRADE_INTERNAL_ASSERT(!_surface);
+    _surface = surface;
     #endif
 }
 
