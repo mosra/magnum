@@ -73,7 +73,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     }
 
     /* Create the window */
-    _window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
+    const HWND window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
         WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, nullptr, nullptr, wc.hInstance, nullptr);
 
     /* Get device context from the newly created window and save the previous
@@ -81,10 +81,10 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
        fail and thus we need to pass at least something there. As a commenter
        on https://github.com/glfw/glfw/issues/245#issuecomment-43475120 said:
        the Windows API is horrible. HORRIBLE. */
-    HDC currentDeviceContext = wglGetCurrentDC();
-    _deviceContext = GetDC(_window);
+    /*mutable*/ HDC currentDeviceContext = wglGetCurrentDC();
+    const HDC deviceContext = GetDC(window);
     if(!currentDeviceContext)
-        currentDeviceContext = _deviceContext;
+        currentDeviceContext = deviceContext;
 
     /* Use first provided pixel format  */
     constexpr static const PIXELFORMATDESCRIPTOR pfd = {
@@ -106,17 +106,18 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
         0,
         0, 0, 0
     };
-    const int pixelFormat = ChoosePixelFormat(_deviceContext, &pfd);
-    SetPixelFormat(_deviceContext, pixelFormat, &pfd);
+    const int pixelFormat = ChoosePixelFormat(deviceContext, &pfd);
+    SetPixelFormat(deviceContext, pixelFormat, &pfd);
 
     /* Create temporary context so we are able to get the pointer to
        wglCreateContextAttribsARB(). To avoid messing up the app state we need
        to save the old active context and then restore it later. */
     const HGLRC currentContext = wglGetCurrentContext();
-    const HGLRC temporaryContext = wglCreateContext(_deviceContext);
-    if(!wglMakeCurrent(_deviceContext, temporaryContext)) {
+    const HGLRC temporaryContext = wglCreateContext(deviceContext);
+    if(!wglMakeCurrent(deviceContext, temporaryContext)) {
         Error{} << "Platform::WindowlessWglContext: cannot make temporary context current:" << GetLastError();
         wglDeleteContext(temporaryContext);
+        DestroyWindow(window);
         return;
     }
 
@@ -147,6 +148,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     #if (defined(CORRADE_TARGET_GCC) && !defined(CORRADE_TARGET_CLANG) && __GNUC__ >= 8) || (defined(CORRADE_TARGET_CLANG) && __clang_major__ >= 13)
     #pragma GCC diagnostic pop
     #endif
+    CORRADE_INTERNAL_ASSERT(wglCreateContextAttribsARB);
 
     /* Request debug context if GpuValidation is enabled either via the
        configuration or via command-line */
@@ -192,11 +194,16 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
 
     CORRADE_INTERNAL_ASSERT(nextAttribute < Containers::arraySize(contextAttributes));
 
-    _context = wglCreateContextAttribsARB(_deviceContext, configuration.sharedContext(), contextAttributes);
+    #ifndef MAGNUM_TARGET_GLES
+    /*mutable*/
+    #else
+    const
+    #endif
+    HGLRC context = wglCreateContextAttribsARB(deviceContext, configuration.sharedContext(), contextAttributes);
 
     #ifndef MAGNUM_TARGET_GLES
     /* Fall back to (forward compatible) GL 2.1 if core context creation fails */
-    if(!_context) {
+    if(!context) {
         Warning{} << "Platform::WindowlessWglContext: cannot create core context, falling back to compatibility context:" << GetLastError();
 
         /** @todo duplicated three times, do better */
@@ -219,7 +226,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
 
         CORRADE_INTERNAL_ASSERT(nextFallbackAttribute < Containers::arraySize(fallbackContextAttributes));
 
-        _context = wglCreateContextAttribsARB(_deviceContext, configuration.sharedContext(), fallbackContextAttributes);
+        context = wglCreateContextAttribsARB(deviceContext, configuration.sharedContext(), fallbackContextAttributes);
 
     /* Fall back to (forward compatible) GL 2.1 if we are on binary
        NVidia/AMD/Intel drivers on Windows. Instead of creating forward-compatible
@@ -227,13 +234,15 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
        one specified, which is completely useless behavior. */
     } else {
         /* We need to make the context current to read out vendor string */
-        if(!wglMakeCurrent(_deviceContext, _context)) {
+        if(!wglMakeCurrent(deviceContext, context)) {
             Error{} << "Platform::WindowlessWglContext: cannot make context current:" << GetLastError();
 
             /* Everything failed, at least try to delete the dangling contexts
                and revert to the previous context to regain some sanity */
-            wglMakeCurrent(_deviceContext, currentContext);
+            wglMakeCurrent(currentDeviceContext, currentContext);
             wglDeleteContext(temporaryContext);
+            wglDeleteContext(context);
+            DestroyWindow(window);
             return;
         }
 
@@ -246,7 +255,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
            && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("no-forward-compatible-core-context"_s)))
         {
             /* Destroy the core context and create a compatibility one */
-            wglDeleteContext(_context);
+            wglDeleteContext(context);
 
             /** @todo duplicated three times, do better */
             GLint fallbackContextAttributes[5] = {
@@ -268,7 +277,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
 
             CORRADE_INTERNAL_ASSERT(nextFallbackAttribute < Containers::arraySize(fallbackContextAttributes));
 
-            _context = wglCreateContextAttribsARB(_deviceContext, configuration.sharedContext(), fallbackContextAttributes);
+            context = wglCreateContextAttribsARB(deviceContext, configuration.sharedContext(), fallbackContextAttributes);
         }
     }
     #endif
@@ -278,8 +287,20 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     CORRADE_INTERNAL_ASSERT_OUTPUT(wglMakeCurrent(currentDeviceContext, currentContext));
     wglDeleteContext(temporaryContext);
 
-    if(!_context)
+    if(!context) {
         Error{} << "Platform::WindowlessWglContext: cannot create context:" << GetLastError();
+        wglDeleteContext(context);
+        DestroyWindow(window);
+        return;
+    }
+
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a creation failure would result in _context etc.
+       set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_window && !_deviceContext && !_context);
+    _window = window;
+    _deviceContext = deviceContext;
+    _context = context;
 }
 
 WindowlessWglContext::WindowlessWglContext(WindowlessWglContext&& other) noexcept: _window{other._window}, _deviceContext{other._deviceContext}, _context{other._context} {
