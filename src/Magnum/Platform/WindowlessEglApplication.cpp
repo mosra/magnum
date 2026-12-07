@@ -149,20 +149,22 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                fucking hard to discover what's to blame (lost > 3 hours
                already). See class docs for more info and a workaround. */
             if(extensionSupported(extensions, "EGL_KHR_debug") && magnumContext && (magnumContext->configurationFlags() & GL::Context::Configuration::Flag::GpuValidation)) {
-                auto eglDebugMessageControl = reinterpret_cast<EGLint(*)(EGLDEBUGPROCKHR, const EGLAttrib*)>(eglGetProcAddress("eglDebugMessageControlKHR"));
+                const auto eglDebugMessageControlKHR = reinterpret_cast<EGLint(*)(EGLDEBUGPROCKHR, const EGLAttrib*)>(eglGetProcAddress("eglDebugMessageControlKHR"));
+                CORRADE_INTERNAL_ASSERT(eglDebugMessageControlKHR);
                 const EGLAttrib debugAttribs[] = {
                     EGL_DEBUG_MSG_WARN_KHR, EGL_TRUE,
                     EGL_DEBUG_MSG_INFO_KHR, EGL_TRUE,
                     EGL_NONE
                 };
-                CORRADE_INTERNAL_ASSERT_OUTPUT(eglDebugMessageControl([](EGLenum, const char* const command, EGLint, EGLLabelKHR, EGLLabelKHR, const char* message) {
+                CORRADE_INTERNAL_ASSERT_OUTPUT(eglDebugMessageControlKHR([](EGLenum, const char* const command, EGLint, EGLLabelKHR, EGLLabelKHR, const char* message) {
                     Debug{} << command << Debug::nospace << "():" << Containers::StringView{message}.trimmedSuffix();
                 }, debugAttribs) == EGL_SUCCESS);
             }
 
             EGLint count;
-            auto eglQueryDevices = reinterpret_cast<EGLBoolean(*)(EGLint, EGLDeviceEXT*, EGLint*)>(eglGetProcAddress("eglQueryDevicesEXT"));
-            if(!eglQueryDevices(0, nullptr, &count)) {
+            const auto eglQueryDevicesEXT = reinterpret_cast<EGLBoolean(*)(EGLint, EGLDeviceEXT*, EGLint*)>(eglGetProcAddress("eglQueryDevicesEXT"));
+            CORRADE_INTERNAL_ASSERT(eglQueryDevicesEXT);
+            if(!eglQueryDevicesEXT(0, nullptr, &count)) {
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot query EGL devices:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
@@ -194,10 +196,11 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 devices = Containers::Array<EGLDeviceEXT>{NoInit, std::size_t(count)};
                 /* Assuming the same thing won't suddenly start failing when
                    called the second time */
-                CORRADE_INTERNAL_ASSERT_OUTPUT(eglQueryDevices(devices.size(), devices.data(), &count));
+                CORRADE_INTERNAL_ASSERT_OUTPUT(eglQueryDevicesEXT(devices.size(), devices.data(), &count));
 
-                auto eglQueryDeviceAttribEXT = reinterpret_cast<EGLBoolean (*)(EGLDeviceEXT, EGLint, EGLAttrib*)>(eglGetProcAddress("eglQueryDeviceAttribEXT"));
-                auto eglQueryDeviceStringEXT = reinterpret_cast<const char* (*)(EGLDeviceEXT, EGLint)>(eglGetProcAddress("eglQueryDeviceStringEXT"));
+                const auto eglQueryDeviceAttribEXT = reinterpret_cast<EGLBoolean (*)(EGLDeviceEXT, EGLint, EGLAttrib*)>(eglGetProcAddress("eglQueryDeviceAttribEXT"));
+                const auto eglQueryDeviceStringEXT = reinterpret_cast<const char* (*)(EGLDeviceEXT, EGLint)>(eglGetProcAddress("eglQueryDeviceStringEXT"));
+                CORRADE_INTERNAL_ASSERT(eglQueryDeviceAttribEXT && eglQueryDeviceStringEXT);
 
                 /* Go through the EGL devices and find one that has the desired
                    CUDA device number */
@@ -245,10 +248,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 devices = Containers::Array<EGLDeviceEXT>{NoInit, configuration.device() + 1};
                 /* Assuming the same thing won't suddenly start failing when
                    called the second time */
-                CORRADE_INTERNAL_ASSERT_OUTPUT(eglQueryDevices(configuration.device() + 1, devices.data(), &count));
+                CORRADE_INTERNAL_ASSERT_OUTPUT(eglQueryDevicesEXT(configuration.device() + 1, devices.data(), &count));
             }
 
-            if(!(display = reinterpret_cast<EGLDisplay(*)(EGLenum, void*, const EGLint*)>(eglGetProcAddress("eglGetPlatformDisplayEXT"))(EGL_PLATFORM_DEVICE_EXT, devices[selectedDevice], nullptr))) {
+            const auto eglGetPlatformDisplayEXT = reinterpret_cast<EGLDisplay(*)(EGLenum, void*, const EGLint*)>(eglGetProcAddress("eglGetPlatformDisplayEXT"));
+            CORRADE_INTERNAL_ASSERT(eglGetPlatformDisplayEXT);
+            if(!(display = eglGetPlatformDisplayEXT(EGL_PLATFORM_DEVICE_EXT, devices[selectedDevice], nullptr))) {
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get platform display for a device:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
