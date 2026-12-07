@@ -225,9 +225,12 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
             vendorString == "ATI Technologies Inc."_s)
            && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("no-forward-compatible-core-context"_s)))
         {
-            /* Destroy the core context and create a compatibility one */
+            /* Schedule the core context for destruction. It was made current
+               above so the actual destruction happens only after the
+               glXMakeContextCurrent() call below. */
             glXDestroyContext(_display, _context);
 
+            /* Create a compatibility context instead */
             /** @todo duplicated three times, do better */
             GLint fallbackContextAttributes[5] = {
                 /* Discard the ForwardCompatible flag for the fallback.
@@ -258,11 +261,9 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
             }
         }
 
-        /* Revert back the old context */
-        if(!glXMakeContextCurrent(_display, currentDrawable, currentReadDrawable, currentContext)) {
-            Error{} << "Platform::WindowlessGlxContext: cannot make the previous context current";
-            return;
-        }
+        /* Revert back the old context. This isn't expected to fail as the
+           context was current right before. */
+        CORRADE_INTERNAL_ASSERT_OUTPUT(glXMakeContextCurrent(_display, currentDrawable, currentReadDrawable, currentContext));
     }
     #else
     static_cast<void>(magnumContext);
@@ -289,9 +290,23 @@ WindowlessGlxContext::~WindowlessGlxContext() {
     /* Either all should be there or none */
     if(_context) {
         CORRADE_INTERNAL_ASSERT(_pbuffer && _display);
+
+        /* glXDestroyContext() doesn't actually destroy the context if it's
+           still current, it's only destroyed once glXMakeContextCurrent()
+           makes some other context current. Not calling
+           glXMakeContextCurrent() here would cause the switch to previous
+           context in the constructor to fail if one creates a GLX context
+           again for a second time --- we switch from the (now zombie) context
+           to a new one to read the vendor string for the
+           "no-forward-compatible-core-context" workaround, at which point the
+           zombie gets finally killed, which then means we wouldn't be able to
+           glXMakeContextCurrent() it back after. */
+        if(glXGetCurrentContext() == _context)
+            glXMakeContextCurrent(_display, 0, 0, nullptr);
         glXDestroyContext(_display, _context);
         glXDestroyPbuffer(_display, _pbuffer);
         XCloseDisplay(_display);
+
     } else CORRADE_INTERNAL_ASSERT(!_pbuffer && !_display);
 }
 

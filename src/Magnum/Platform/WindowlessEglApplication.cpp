@@ -484,9 +484,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             vendorString == "ATI Technologies Inc."_s)
            && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("no-forward-compatible-core-context"_s)))
         {
-            /* Destroy the core context and create a compatibility one */
+            /* Schedule the core context for destruction. It was made current
+               above so the actual destruction happens only after the
+               eglMakeCurrent() call below. */
             eglDestroyContext(_display, _context);
 
+            /* Create a compatibility context instead */
             /** @todo duplicated three times, do better */
             GLint fallbackAttributes[5] = {
                 /* Discard the ForwardCompatible flag for the fallback.
@@ -513,11 +516,9 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             _context = eglCreateContext(_display, config, configuration.sharedContext(), fallbackAttributes);
         }
 
-        /* Revert back the old context */
-        if(!eglMakeCurrent(_display, currentSurface, currentReadSurface, currentContext)) {
-            Error{} << "Platform::WindowlessEglContext: cannot make the previous context current";
-            return;
-        }
+        /* Revert back the old context. This isn't expected to fail as the
+           context was current right before. */
+        CORRADE_INTERNAL_ASSERT_OUTPUT(eglMakeCurrent(_display, currentSurface, currentReadSurface, currentContext));
     }
     #endif
 
@@ -598,14 +599,15 @@ WindowlessEglContext::~WindowlessEglContext() {
 
         /* eglDestroyContext() doesn't actually destroy the context if it's
            still current, it's only destroyed once eglMakeCurrent() makes some
-           other context current. This causes the "cannot make the previous
-           context current" error from above to appear if one creates an EGL
-           context again for a second time --- we switch from the (now zombie)
-           context to a new one to read the vendor string for the
-           "no-forward-compatible-core-context" workaround, at which point the
-           zombie gets finally killed, which then means we can't
-           eglMakeCurrent() it back after. */
-        eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+           other context current. Not calling eglMakeCurrent() here would cause
+           the switch to previous context in the constructor to fail if one
+           creates an EGL context again for a second time --- we switch from
+           the (now zombie) context to a new one to read the vendor string for
+           the "no-forward-compatible-core-context" workaround, at which point
+           the zombie gets finally killed, which then means we wouldn't be able
+           to eglMakeCurrent() it back after. */
+        if(eglGetCurrentContext() == _context)
+            eglMakeCurrent(_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         eglDestroyContext(_display, _context);
 
         #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
