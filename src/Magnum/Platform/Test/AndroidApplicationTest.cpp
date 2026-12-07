@@ -131,15 +131,19 @@ struct AndroidApplicationTest: Platform::Application {
         Debug{} << "window size" << windowSize() << framebufferSize() << dpiScaling();
     }
 
-    void drawEvent() override {
-        GL::defaultFramebuffer.clear(GL::FramebufferClear::Color);
+    ~AndroidApplicationTest() {
+        Debug{} << "application exiting";
+    }
 
+    void drawEvent() override {
+        Debug{} << "draw";
+        GL::defaultFramebuffer.clear(GL::FramebufferClear::Color);
         swapBuffers();
     }
 
-    /* For testing HiDPI resize events */
     void viewportEvent(ViewportEvent& event) override {
         Debug{} << "viewport:" << event.windowSize() << event.framebufferSize() << event.dpiScaling();
+        GL::defaultFramebuffer.setViewport({{}, event.framebufferSize()});
     }
 
     void focusEvent(FocusEvent&) override {
