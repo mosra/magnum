@@ -112,6 +112,8 @@ bool AndroidApplication::tryCreate(const Configuration& configuration) {
 }
 
 bool AndroidApplication::tryCreate(const Configuration& configuration, const GLConfiguration& glConfiguration) {
+    /** @todo once AndroidApplication supports contextless creation, check also
+        that a contextless app (or something equivalent) isn't created */
     CORRADE_ASSERT(_context->version() == GL::Version::None, "Platform::AndroidApplication::tryCreate(): context already created", false);
 
     /* Initialize EGL */
