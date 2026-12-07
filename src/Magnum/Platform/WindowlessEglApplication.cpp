@@ -102,6 +102,7 @@ bool extensionSupported(const char* const extensions, Containers::ArrayView<cons
 WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, GLContext* const magnumContext) {
     #ifdef CORRADE_TARGET_WINDOWS
     /*mutable*/ HWND window{};
+    /*mutable*/ HDC deviceContext{};
     #endif
     /*mutable*/ EGLDisplay display;
     #ifndef MAGNUM_TARGET_WEBGL
@@ -302,7 +303,8 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             }
 
             /* Initialize */
-            display = eglGetDisplay(GetDC(window));
+            deviceContext = GetDC(window);
+            display = eglGetDisplay(deviceContext);
             #else
             if(!(display = eglGetDisplay(EGL_DEFAULT_DISPLAY))) {
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get default EGL display:" << Implementation::eglErrorString(eglGetError());
@@ -328,8 +330,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
         eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
-        if(window)
+        if(window) {
+            ReleaseDC(window, deviceContext);
             DestroyWindow(window);
+        }
         #endif
         return;
     }
@@ -356,8 +360,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
         eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
-        if(window)
+        if(window) {
+            ReleaseDC(window, deviceContext);
             DestroyWindow(window);
+        }
         #endif
         return;
     }
@@ -366,8 +372,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
         eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
-        if(window)
+        if(window) {
+            ReleaseDC(window, deviceContext);
             DestroyWindow(window);
+        }
         #endif
         return;
     }
@@ -560,8 +568,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
         eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
-        if(window)
+        if(window) {
+            ReleaseDC(window, deviceContext);
             DestroyWindow(window);
+        }
         #endif
         return;
     }
@@ -618,8 +628,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         eglDestroyContext(_display, _context);
         eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
-        if(window)
+        if(window) {
+            ReleaseDC(window, deviceContext);
             DestroyWindow(window);
+        }
         #endif
         return;
     }
@@ -632,8 +644,9 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     _display = display;
     _context = context;
     #ifdef CORRADE_TARGET_WINDOWS
-    CORRADE_INTERNAL_ASSERT(!_window);
+    CORRADE_INTERNAL_ASSERT(!_window && !_deviceContext);
     _window = window;
+    _deviceContext = deviceContext;
     #endif
     #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
     CORRADE_INTERNAL_ASSERT(!_surface);
@@ -647,6 +660,7 @@ WindowlessEglContext::WindowlessEglContext(WindowlessEglContext&& other) noexcep
     #endif
     #ifdef CORRADE_TARGET_WINDOWS
     _window{other._window},
+    _deviceContext{other._deviceContext},
     #endif
     _display{other._display}, _context{other._context}
     #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
@@ -658,6 +672,7 @@ WindowlessEglContext::WindowlessEglContext(WindowlessEglContext&& other) noexcep
     #endif
     #ifdef CORRADE_TARGET_WINDOWS
     other._window = {};
+    other._deviceContext = {};
     #endif
     other._display = {};
     other._context = {};
@@ -701,8 +716,13 @@ WindowlessEglContext::~WindowlessEglContext() {
             _display) eglTerminate(_display);
 
         #ifdef CORRADE_TARGET_WINDOWS
-        if(_window)
+        /* If a window is there, device context should be as well, otherwise
+           not */
+        if(_window) {
+            CORRADE_INTERNAL_ASSERT(_deviceContext);
+            ReleaseDC(_window, _deviceContext);
             DestroyWindow(_window);
+        } else CORRADE_INTERNAL_ASSERT(!_deviceContext);
         #endif
 
     } else {
@@ -711,7 +731,7 @@ WindowlessEglContext::~WindowlessEglContext() {
         CORRADE_INTERNAL_ASSERT(!_surface);
         #endif
         #ifdef CORRADE_TARGET_WINDOWS
-        CORRADE_INTERNAL_ASSERT(!_window);
+        CORRADE_INTERNAL_ASSERT(!_deviceContext && !_window);
         #endif
     };
 }
@@ -728,6 +748,7 @@ WindowlessEglContext& WindowlessEglContext::operator=(WindowlessEglContext&& oth
     #endif
     #ifdef CORRADE_TARGET_WINDOWS
     swap(other._window, _window);
+    swap(other._deviceContext, _deviceContext);
     #endif
     return *this;
 }

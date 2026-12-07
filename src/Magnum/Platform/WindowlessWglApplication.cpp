@@ -121,6 +121,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     if(!wglMakeCurrent(deviceContext, temporaryContext)) {
         Error{} << "Platform::WindowlessWglContext: cannot make temporary context current:" << GetLastError();
         wglDeleteContext(temporaryContext);
+        ReleaseDC(window, deviceContext);
         DestroyWindow(window);
         return;
     }
@@ -246,6 +247,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
             wglMakeCurrent(currentDeviceContext, currentContext);
             wglDeleteContext(temporaryContext);
             wglDeleteContext(context);
+            ReleaseDC(window, deviceContext);
             DestroyWindow(window);
             return;
         }
@@ -294,6 +296,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     if(!context) {
         Error{} << "Platform::WindowlessWglContext: cannot create context:" << GetLastError();
         wglDeleteContext(context);
+        ReleaseDC(window, deviceContext);
         DestroyWindow(window);
         return;
     }
@@ -314,17 +317,18 @@ WindowlessWglContext::WindowlessWglContext(WindowlessWglContext&& other) noexcep
 }
 
 WindowlessWglContext::~WindowlessWglContext() {
-    /* Either both should be there or neither */
+    /* Either all three should be there or none */
     if(_context) {
-        CORRADE_INTERNAL_ASSERT(_window);
+        CORRADE_INTERNAL_ASSERT(_deviceContext && _window);
 
         /* Unlike with GLX or EGL, wglDeleteContext() *does* delete the context
            even if it's still current, so we don't need to not make it current
            here. */
         wglDeleteContext(_context);
+        ReleaseDC(_window, _deviceContext);
         DestroyWindow(_window);
 
-    } else CORRADE_INTERNAL_ASSERT(!_window);
+    } else CORRADE_INTERNAL_ASSERT(!_deviceContext && !_window);
 }
 
 WindowlessWglContext& WindowlessWglContext::operator=(WindowlessWglContext&& other) noexcept {
