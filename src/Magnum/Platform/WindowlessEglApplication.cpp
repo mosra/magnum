@@ -707,7 +707,7 @@ WindowlessEglApplication::WindowlessEglApplication(const Arguments& arguments, N
 
     #ifndef MAGNUM_TARGET_WEBGL
     if(args.value("device").empty())
-        _commandLineDevice = 0;
+        _commandLineDevice = ~UnsignedInt{};
     else
         _commandLineDevice = args.value<UnsignedInt>("device");
 
@@ -731,10 +731,10 @@ bool WindowlessEglApplication::tryCreateContext(const Configuration& configurati
     /* Command-line arguments override what's set programatically */
     Configuration mergedConfiguration{configuration};
     #ifndef MAGNUM_TARGET_WEBGL
-    if(!mergedConfiguration.device())
-        mergedConfiguration
-            .setDevice(_commandLineDevice)
-            .setCudaDevice(_commandLineCudaDevice);
+    if(_commandLineDevice != ~UnsignedInt{})
+        mergedConfiguration.setDevice(_commandLineDevice);
+    if(_commandLineCudaDevice != ~UnsignedInt{})
+        mergedConfiguration.setCudaDevice(_commandLineCudaDevice);
     #endif
 
     WindowlessEglContext glContext{mergedConfiguration, &*_context};
