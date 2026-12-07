@@ -44,7 +44,8 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
         CGLPixelFormatAttribute(kCGLOGLPVersion_3_2_Core),
         CGLPixelFormatAttribute(0)
     };
-    if(CGLChoosePixelFormat(attributes32, &_pixelFormat, &formatCount) != kCGLNoError) {
+    CGLPixelFormatObj pixelFormat;
+    if(CGLChoosePixelFormat(attributes32, &pixelFormat, &formatCount) != kCGLNoError) {
         Warning{} << "Platform::WindowlessCglContext: cannot choose pixel format for GL 3.2, falling back to 3.0";
 
         CGLPixelFormatAttribute attributes30[] = {
@@ -53,7 +54,7 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
             CGLPixelFormatAttribute(kCGLOGLPVersion_GL3_Core),
             CGLPixelFormatAttribute(0)
         };
-        if(CGLChoosePixelFormat(attributes30, &_pixelFormat, &formatCount) != kCGLNoError) {
+        if(CGLChoosePixelFormat(attributes30, &pixelFormat, &formatCount) != kCGLNoError) {
             Warning{} << "Platform::WindowlessCglContext: cannot choose pixel format for GL 3.0, falling back to 2.1";
 
             CGLPixelFormatAttribute attributes21[] = {
@@ -62,15 +63,26 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
                 CGLPixelFormatAttribute(kCGLOGLPVersion_Legacy),
                 CGLPixelFormatAttribute(0)
             };
-            if(CGLChoosePixelFormat(attributes21, &_pixelFormat, &formatCount) != kCGLNoError) {
+            if(CGLChoosePixelFormat(attributes21, &pixelFormat, &formatCount) != kCGLNoError) {
                 Error{} << "Platform::WindowlessCglContext: cannot choose pixel format";
                 return;
             }
         }
     }
 
-    if(CGLCreateContext(_pixelFormat, configuration.sharedContext(), &_context) != kCGLNoError)
+    CGLContextObj context;
+    if(CGLCreateContext(pixelFormat, configuration.sharedContext(), &context) != kCGLNoError) {
         Error{} << "Platform::WindowlessCglContext: cannot create context";
+        CGLDestroyPixelFormat(pixelFormat);
+        return;
+    }
+
+    /* Everything went well, save the variables to members. Done this way to
+       prevent accidents where a creation failure would result in _context etc.
+       set to some dangling value. */
+    CORRADE_INTERNAL_ASSERT(!_pixelFormat && !_context);
+    _pixelFormat = pixelFormat;
+    _context = context;
 }
 
 WindowlessCglContext::WindowlessCglContext(WindowlessCglContext&& other) noexcept: _pixelFormat{other._pixelFormat}, _context{other._context} {
