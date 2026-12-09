@@ -78,7 +78,6 @@ struct FramebufferState {
     GLenum(*implementationColorReadFormatTypeImplementation)(AbstractFramebuffer&, GLenum what);
 
     void(*createImplementation)(Framebuffer&);
-    void(APIENTRY *deleteImplementation)(GLsizei, const GLuint*);
     void(*renderbufferImplementation)(Framebuffer&, Framebuffer::BufferAttachment, GLuint);
     #ifndef MAGNUM_TARGET_GLES
     void(*texture1DImplementation)(Framebuffer&, Framebuffer::BufferAttachment, GLuint, GLint);

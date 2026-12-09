@@ -258,9 +258,12 @@ const struct {
 const struct {
     const char* name;
     bool drawBinding;
+    bool bindAfterCreation;
 } AttachWhileOtherBoundLeaksIntelWindowsData[]{
-    {"draw binding", true},
-    {"read binding", false}
+    {"draw binding", true, false},
+    {"read binding", false, false},
+    {"draw binding, bind after creation", true, true},
+    {"read binding, bind after creation", false, true},
 };
 #endif
 
@@ -1366,9 +1369,9 @@ void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
         CORRADE_SKIP(Extensions::ARB::framebuffer_object::string() << "is not supported.");
 
     /* Repro case for framebuffer leaks on Intel Windows drivers worked around
-       with "intel-windows-destroying-bound-framebuffer-leaks-dsa-attachments".
-       Enabled on Windows only because Utility::System::memoryUsage() doesn't
-       seem to track the memory allocated for Intel iGPU on Mesa + Linux. */
+       with "intel-windows-framebuffer-attach-while-other-bound-leaks". Enabled
+       on Windows only because Utility::System::memoryUsage() doesn't seem to
+       track the memory allocated for Intel iGPU on Mesa + Linux. */
 
     Containers::Optional<Utility::System::MemoryUsage> before = Utility::System::memoryUsage();
     CORRADE_VERIFY(before);
@@ -1385,21 +1388,34 @@ void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
 
         /* Explicitly bind it either for drawing or reading (by performing a
            read). Without this the bug doesn't reproduce. */
-        if(data.drawBinding)
-            a.bind();
-        else
-            a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+        if(!data.bindAfterCreation) {
+            if(data.drawBinding)
+                a.bind();
+            else
+                a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+        }
 
         /* Second framebuffer that just has the color attached but isn't bound.
-           If ARB_DSA is used, it gets leaked by the driver on destruction at
-           the end of the loop iteration due to `a` still being bound. Without
-           ARB_DSA, the framebuffer is bound first in order to perform the
-           attachment, which avoids the leak. It's deliberately large to be
-           able to spot the ever-growing memory use. */
+           If ARB_DSA is used for attachments, these get leaked by the driver
+           on destruction at the end of the loop iteration due to `a` being
+           bound when the framebuffer was created. Without ARB_DSA, the
+           framebuffer is bound first in order to perform the attachment, which
+           avoids the leak. It's deliberately large to be able to spot the
+           ever-growing memory use. */
         GL::Renderbuffer colorB;
         colorB.setStorage(RenderbufferFormat::RGBA8, {1024, 1024});
 
         GL::Framebuffer b{{{}, {1024, 1024}}};
+
+        /* Like above, but binding after `b` is created, to see whether the
+           leak happens due to a DSA creation or due to DSA attachment */
+        if(data.bindAfterCreation) {
+            if(data.drawBinding)
+                a.bind();
+            else
+                a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+        }
+
         b.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, colorB);
 
         MAGNUM_VERIFY_NO_GL_ERROR();

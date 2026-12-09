@@ -279,7 +279,7 @@ See also:
     ignored on WebGL 2 in Chrome. See @ref opengl-workarounds and
     [mosra/magnum#701](https://github.com/mosra/magnum/issues/701) for more
     information.
--   A new @cpp "intel-windows-destroying-bound-framebuffer-leaks-dsa-attachments" @ce
+-   A new @cpp "intel-windows-framebuffer-attach-while-other-bound-leaks" @ce
     workaround where destroying a framebuffer that's currently bound leaks
     attachments of another framebuffer that were made using DSA APIs on Intel
     Windows drivers. See @ref opengl-workarounds for more information.
