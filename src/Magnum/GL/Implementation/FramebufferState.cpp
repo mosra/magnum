@@ -120,7 +120,7 @@ FramebufferState::FramebufferState(Context& context, Containers::StaticArrayView
     #endif
     {
         #if defined(MAGNUM_TARGET_WEBGL) && !defined(MAGNUM_TARGET_GLES2)
-        if(context.detectedDriver() >= Context::DetectedDriver::Angle && !context.isDriverWorkaroundDisabled("angle-framebuffer-attachment-wants-draw-binding"_s)) {
+        if(context.detectedDriver() >= Context::DetectedDriver::Chrome && !context.isDriverWorkaroundDisabled("chrome-framebuffer-attachment-wants-draw-binding"_s)) {
             renderbufferImplementation = &Framebuffer::renderbufferImplementationAngleDrawFramebuffer;
             texture2DImplementation = &Framebuffer::texture2DImplementationAngleDrawFramebuffer;
             #if !(defined(MAGNUM_TARGET_WEBGL) && defined(MAGNUM_TARGET_GLES2))
@@ -171,7 +171,7 @@ FramebufferState::FramebufferState(Context& context, Containers::StaticArrayView
     #endif
     {
         #if defined(MAGNUM_TARGET_WEBGL) && !defined(MAGNUM_TARGET_GLES2)
-        if(context.detectedDriver() >= Context::DetectedDriver::Angle && !context.isDriverWorkaroundDisabled("angle-framebuffer-attachment-wants-draw-binding"_s)) {
+        if(context.detectedDriver() >= Context::DetectedDriver::Chrome && !context.isDriverWorkaroundDisabled("chrome-framebuffer-attachment-wants-draw-binding"_s)) {
             textureCubeMapImplementation = &Framebuffer::texture2DImplementationAngleDrawFramebuffer;
         } else
         #endif
