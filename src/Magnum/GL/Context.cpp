@@ -123,6 +123,10 @@ Debug& operator<<(Debug& debug, const Context::DetectedDriver value) {
         #ifdef MAGNUM_TARGET_GLES
         _c(Angle)
         #endif
+        #ifdef MAGNUM_TARGET_WEBGL
+        _c(Chrome)
+        _c(Firefox)
+        #endif
         _c(IntelWindows)
         _c(Mesa)
         _c(NVidia)

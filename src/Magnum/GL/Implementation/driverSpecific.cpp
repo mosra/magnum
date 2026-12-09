@@ -714,6 +714,32 @@ void Context::setupDriverWorkarounds() {
             _detectedDrivers |= DetectedDriver::NVidia;
         #endif
 
+        #ifdef MAGNUM_TARGET_WEBGL
+        /* Make use of the queried version from above. It's based on the user
+           agent string that can be spoofed, sure, but that's not our problem
+           then. */
+        if(firefoxVersion)
+            _detectedDrivers |= DetectedDriver::Firefox;
+        /* Chromium-based browsers can be detected simply from this according
+           to https://stackoverflow.com/a/9851769 (well, in 2020 it was at
+           least). Let's hope that's still the case in 2026+. */
+        #pragma GCC diagnostic push
+        /* The damn thing moved the warning to another group in some version.
+           Not sure if it happened in Clang 10 already, but -Wc++20-extensions
+           is new in Clang 10, so just ignore both. HOWEVER, Emscripten often
+           uses a prerelease Clang, so if it reports version 10, it's likely
+           version 9. So check for versions _above_ 10 instead. */
+        #pragma GCC diagnostic ignored "-Wgnu-zero-variadic-macro-arguments"
+        #if __clang_major__ > 10
+        #pragma GCC diagnostic ignored "-Wc++20-extensions"
+        #endif
+        if(EM_ASM_INT({
+            return !!window.chrome;
+        }))
+            _detectedDrivers |= DetectedDriver::Chrome;
+        #pragma GCC diagnostic pop
+        #endif
+
         #ifdef MAGNUM_TARGET_GLES
         /* ANGLE. On WebGL only if we are so lucky and have access to the
            unmasked renderer string (or are on Firefox which reports that in

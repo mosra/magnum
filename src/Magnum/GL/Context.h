@@ -438,6 +438,7 @@ class MAGNUM_GL_EXPORT Context {
             /**
              * OpenGL ES implementation by ANGLE (translated to D3D), used by
              * browsers on Windows for WebGL. See also
+             * @ref DetectedDriver::Chrome, @ref DetectedDriver::Firefox and
              * @ref DetectedDriver::SwiftShader. On WebGL, if
              * @webgl_extension{WEBGL,debug_renderer_info} is not available,
              * the detection is attempted by checking for a presence of
@@ -452,18 +453,36 @@ class MAGNUM_GL_EXPORT Context {
             Angle = 1 << 1,
             #endif
 
+            #ifdef MAGNUM_TARGET_WEBGL
+            /**
+             * Chrome and Chromium-based browsers. See also
+             * @ref DetectedDriver::Angle and @ref DetectedDriver::SwiftShader.
+             * @requires_webgl_only Not available on desktop or ES builds.
+             * @m_since_latest
+             */
+            Chrome = 1 << 2,
+
+            /**
+             * Firefox. See also @ref DetectedDriver::Angle and
+             * @ref DetectedDriver::SwiftShader.
+             * @requires_webgl_only Not available on desktop or ES builds.
+             * @m_since_latest
+             */
+            Firefox = 1 << 3,
+            #endif
+
             /** Intel desktop drivers on Windows */
-            IntelWindows = 1 << 2,
+            IntelWindows = 1 << 4,
 
             /**
              * Mesa drivers on Windows and Linux. In particular, Intel, AMD
              * and NVidia Mesa drivers match as this. See also
              * @ref DetectedDriver::Svga3D.
              */
-            Mesa = 1 << 3,
+            Mesa = 1 << 5,
 
             /** Proprietary NVidia drivers on Windows and Linux */
-            NVidia = 1 << 4,
+            NVidia = 1 << 6,
 
             /**
              * VMware guest GL driver SVGA3D, implemented using Mesa, both
@@ -471,7 +490,7 @@ class MAGNUM_GL_EXPORT Context {
              * for more information. Detected in combination with
              * @ref DetectedDriver::Mesa.
              */
-            Svga3D = 1 << 5,
+            Svga3D = 1 << 7,
 
             #if defined(MAGNUM_TARGET_GLES) || defined(DOXYGEN_GENERATING_OUTPUT)
             /**
@@ -482,7 +501,7 @@ class MAGNUM_GL_EXPORT Context {
              *      contexts.
              * @m_since{2019,10}
              */
-            SwiftShader = 1 << 6,
+            SwiftShader = 1 << 8,
             #endif
 
             #if defined(CORRADE_TARGET_ANDROID) || defined(DOXYGEN_GENERATING_OUTPUT)
@@ -492,7 +511,7 @@ class MAGNUM_GL_EXPORT Context {
              *      @ref CORRADE_TARGET_ANDROID "Android".
              * @m_since{2019,10}
              */
-            ArmMali = 1 << 7,
+            ArmMali = 1 << 9,
             #endif
 
             #if (defined(MAGNUM_TARGET_GLES) && !defined(CORRADE_TARGET_APPLE)) || defined(DOXYGEN_GENERATING_OUTPUT)
@@ -503,7 +522,7 @@ class MAGNUM_GL_EXPORT Context {
              * @m_since_latest
              */
             /* Assuming these exist also on non-Android platforms (Windows?) */
-            QualcommAdreno = 1 << 8
+            QualcommAdreno = 1 << 10
             #endif
         };
 

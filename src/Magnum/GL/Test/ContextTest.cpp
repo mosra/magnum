@@ -160,11 +160,11 @@ void ContextTest::debugDetectedDriverPacked() {
 void ContextTest::debugDetectedDrivers() {
     Containers::String out;
     #ifndef MAGNUM_TARGET_WEBGL
-    Debug{&out} << (Context::DetectedDriver::Amd|Context::DetectedDriver::Mesa|Context::DetectedDriver(0xde00)) << Context::DetectedDrivers{};
-    CORRADE_COMPARE(out, "GL::Context::DetectedDriver::Amd|GL::Context::DetectedDriver::Mesa|GL::Context::DetectedDriver(0xde00) GL::Context::DetectedDrivers{}\n");
+    Debug{&out} << (Context::DetectedDriver::Amd|Context::DetectedDriver::Mesa|Context::DetectedDriver(0x8000)) << Context::DetectedDrivers{};
+    CORRADE_COMPARE(out, "GL::Context::DetectedDriver::Amd|GL::Context::DetectedDriver::Mesa|GL::Context::DetectedDriver(0x8000) GL::Context::DetectedDrivers{}\n");
     #else
-    Debug{&out} << (Context::DetectedDriver::Angle|Context::DetectedDriver(0xde00)) << Context::DetectedDrivers{};
-    CORRADE_COMPARE(out, "GL::Context::DetectedDriver::Angle|GL::Context::DetectedDriver(0xde00) GL::Context::DetectedDrivers{}\n");
+    Debug{&out} << (Context::DetectedDriver::Angle|Context::DetectedDriver(0x8000)) << Context::DetectedDrivers{};
+    CORRADE_COMPARE(out, "GL::Context::DetectedDriver::Angle|GL::Context::DetectedDriver(0x8000) GL::Context::DetectedDrivers{}\n");
     #endif
 }
 
@@ -172,11 +172,11 @@ void ContextTest::debugDetectedDriversPacked() {
     Containers::String out;
     /* Last is not packed, ones before should not make any flags persistent */
     #ifndef MAGNUM_TARGET_WEBGL
-    Debug{&out} << Debug::packed << (Context::DetectedDriver::Amd|Context::DetectedDriver::Mesa|Context::DetectedDriver(0xde00)) << Debug::packed << Context::DetectedDrivers{} << (Context::DetectedDriver::Amd|Context::DetectedDriver::Mesa);
-    CORRADE_COMPARE(out, "Amd|Mesa|0xde00 {} GL::Context::DetectedDriver::Amd|GL::Context::DetectedDriver::Mesa\n");
+    Debug{&out} << Debug::packed << (Context::DetectedDriver::Amd|Context::DetectedDriver::Mesa|Context::DetectedDriver(0x8000)) << Debug::packed << Context::DetectedDrivers{} << (Context::DetectedDriver::Amd|Context::DetectedDriver::Mesa);
+    CORRADE_COMPARE(out, "Amd|Mesa|0x8000 {} GL::Context::DetectedDriver::Amd|GL::Context::DetectedDriver::Mesa\n");
     #else
-    Debug{&out} << Debug::packed << (Context::DetectedDriver::Angle|Context::DetectedDriver(0xde00)) << Debug::packed << Context::DetectedDrivers{} << (Context::DetectedDriver::Angle|Context::DetectedDriver(0xde00));
-    CORRADE_COMPARE(out, "Angle|0xde00 {} GL::Context::DetectedDriver::Angle|GL::Context::DetectedDriver(0xde00)\n");
+    Debug{&out} << Debug::packed << (Context::DetectedDriver::Angle|Context::DetectedDriver(0x8000)) << Debug::packed << Context::DetectedDrivers{} << (Context::DetectedDriver::Angle|Context::DetectedDriver(0x8000));
+    CORRADE_COMPARE(out, "Angle|0x8000 {} GL::Context::DetectedDriver::Angle|GL::Context::DetectedDriver(0x8000)\n");
     #endif
 }
 
