@@ -116,7 +116,7 @@ struct FramebufferGLTest: OpenGLTester {
     void attachLayeredTexture2DMultisampleArray();
     #endif
     #if !defined(MAGNUM_TARGET_GLES2) || !defined(MAGNUM_TARGET_WEBGL)
-    void attachOnReadBindingIgnoresClearAngle();
+    void attachOnReadBindingIgnoresClearChrome();
     #endif
     void detach();
 
@@ -220,7 +220,7 @@ enum class AttachmentType {
 const struct {
     const char* name;
     AttachmentType type;
-} AttachOnReadBindingIgnoresClearAngleData[]{
+} AttachOnReadBindingIgnoresClearChromeData[]{
     {"renderbuffer",
         AttachmentType::Renderbuffer},
     {"2D texture",
@@ -336,8 +336,8 @@ FramebufferGLTest::FramebufferGLTest() {
               });
 
     #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
-    addInstancedTests({&FramebufferGLTest::attachOnReadBindingIgnoresClearAngle},
-        Containers::arraySize(AttachOnReadBindingIgnoresClearAngleData));
+    addInstancedTests({&FramebufferGLTest::attachOnReadBindingIgnoresClearChrome},
+        Containers::arraySize(AttachOnReadBindingIgnoresClearChromeData));
     #endif
 
     addTests({&FramebufferGLTest::detach,
@@ -1155,8 +1155,8 @@ void FramebufferGLTest::attachLayeredTexture2DMultisampleArray() {
 #endif
 
 #if !defined(MAGNUM_TARGET_GLES2) || !defined(MAGNUM_TARGET_WEBGL)
-void FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() {
-    auto&& data = AttachOnReadBindingIgnoresClearAngleData[testCaseInstanceId()];
+void FramebufferGLTest::attachOnReadBindingIgnoresClearChrome() {
+    auto&& data = AttachOnReadBindingIgnoresClearChromeData[testCaseInstanceId()];
     setTestCaseDescription(data.name);
 
     #ifndef MAGNUM_TARGET_GLES
@@ -1171,7 +1171,7 @@ void FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() {
         CORRADE_SKIP("None of" << Extensions::ANGLE::framebuffer_blit::string() << Debug::nospace << "," << Extensions::APPLE::framebuffer_multisample::string() << Debug::nospace << "," << Extensions::NV::framebuffer_blit::string() << "or" << Extensions::NV::framebuffer_multisample::string() << "providing separate read and draw binding available, nothing to test");
     #endif
 
-    /* Tests the "angle-framebuffer-attachment-wants-draw-binding" workaround,
+    /* Tests the "chrome-framebuffer-attachment-wants-draw-binding" workaround,
        see its description for details. */
 
     /* Main framebuffer with a texture attached to a non-zero color attachment

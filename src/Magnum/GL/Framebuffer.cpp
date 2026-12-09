@@ -418,8 +418,9 @@ void Framebuffer::texture1DImplementationDefault(Framebuffer& self, BufferAttach
 
 #if defined(MAGNUM_TARGET_WEBGL) && !defined(MAGNUM_TARGET_GLES2)
 void Framebuffer::renderbufferImplementationAngleDrawFramebuffer(Framebuffer& self, const BufferAttachment attachment, const GLuint renderbufferId) {
-    /* See the "angle-framebuffer-attachment-wants-draw-binding" workaround and
-       FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() for details */
+    /* See the "chrome-framebuffer-attachment-wants-draw-binding" workaround
+       and FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() for
+       details */
     self.bindInternal(FramebufferTarget::Draw);
     glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GLenum(attachment), GL_RENDERBUFFER, renderbufferId);
 }
@@ -441,8 +442,9 @@ void Framebuffer::textureCubeMapImplementationDSA(Framebuffer& self, const Buffe
 
 #if defined(MAGNUM_TARGET_WEBGL) && !defined(MAGNUM_TARGET_GLES2)
 void Framebuffer::texture2DImplementationAngleDrawFramebuffer(Framebuffer& self, BufferAttachment attachment, GLenum textureTarget, GLuint textureId, GLint mipLevel) {
-    /* See the "angle-framebuffer-attachment-wants-draw-binding" workaround and
-       FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() for details */
+    /* See the "chrome-framebuffer-attachment-wants-draw-binding" workaround
+       and FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() for
+       details */
     self.bindInternal(FramebufferTarget::Draw);
     glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GLenum(attachment), textureTarget, textureId, mipLevel);
 }
@@ -484,8 +486,9 @@ void Framebuffer::textureLayerImplementationDSA(Framebuffer& self, const BufferA
 
 #if defined(MAGNUM_TARGET_WEBGL) && !defined(MAGNUM_TARGET_GLES2)
 void Framebuffer::textureLayerImplementationAngleDrawFramebuffer(Framebuffer& self, BufferAttachment attachment, GLuint textureId, GLint mipLevel, GLint layer) {
-    /* See the "angle-framebuffer-attachment-wants-draw-binding" workaround and
-       FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() for details */
+    /* See the "chrome-framebuffer-attachment-wants-draw-binding" workaround
+       and FramebufferGLTest::attachOnReadBindingIgnoresClearAngle() for
+       details */
     self.bindInternal(FramebufferTarget::Draw);
     glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GLenum(attachment), textureId, mipLevel, layer);
 }
