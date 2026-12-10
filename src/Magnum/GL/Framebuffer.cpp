@@ -160,8 +160,10 @@ void Framebuffer::createImplementationDSAIntelWindows(Framebuffer& self) {
        for details */
 
     /* Only the draw binding affects the leak, read binding not */
-    if(Context::current().state().framebuffer.drawBinding != 0)
+    if(Context::current().state().framebuffer.drawBinding != 0) {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        Context::current().state().framebuffer.drawBinding = 0;
+    }
 
     createImplementationDSA(self);
 }

@@ -258,12 +258,25 @@ const struct {
 const struct {
     const char* name;
     bool drawBinding;
-    bool bindAfterCreation;
+    bool texture;
+    Int bindAt;
 } AttachWhileOtherBoundLeaksIntelWindowsData[]{
-    {"draw binding", true, false},
-    {"read binding", false, false},
-    {"draw binding, bind after creation", true, true},
-    {"read binding, bind after creation", false, true},
+    {"draw binding, before creating a renderbuffer", true, false, 0},
+    {"read binding, before creating a renderbuffer", false, false, 0},
+    {"draw binding, after creating a renderbuffer", true, false, 1},
+    {"read binding, after creating a renderbuffer", false, false, 1},
+    {"draw binding, after setting renderbuffer storage", true, false, 2},
+    {"read binding, after setting renderbuffer storage", false, false, 2},
+    {"draw binding, after creating a framebuffer", true, false, 3},
+    {"read binding, after creating a framebuffer", false, false, 3},
+    {"draw binding, before creating a texture", true, true, 0},
+    {"read binding, before creating a texture", false, true, 0},
+    {"draw binding, after creating a texture", true, true, 1},
+    {"read binding, after creating a texture", false, true, 1},
+    {"draw binding, after setting texture storage", true, true, 2},
+    {"read binding, after setting texture storage", false, true, 2},
+    {"draw binding, after creating a framebuffer", true, true, 3},
+    {"read binding, after creating a framebuffer", false, true, 3},
 };
 #endif
 
@@ -1373,6 +1386,7 @@ void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
        on Windows only because Utility::System::memoryUsage() doesn't seem to
        track the memory allocated for Intel iGPU on Mesa + Linux. */
 
+    GL::Renderer::finish();
     Containers::Optional<Utility::System::MemoryUsage> before = Utility::System::memoryUsage();
     CORRADE_VERIFY(before);
 
@@ -1387,8 +1401,9 @@ void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
         a.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, colorA);
 
         /* Explicitly bind it either for drawing or reading (by performing a
-           read). Without this the bug doesn't reproduce. */
-        if(!data.bindAfterCreation) {
+           read). Without this the bug doesn't reproduce. Here before creating
+           the renderbuffer. */
+        if(data.bindAt == 0) {
             if(data.drawBinding)
                 a.bind();
             else
@@ -1402,27 +1417,55 @@ void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
            framebuffer is bound first in order to perform the attachment, which
            avoids the leak. It's deliberately large to be able to spot the
            ever-growing memory use. */
-        GL::Renderbuffer colorB;
-        colorB.setStorage(RenderbufferFormat::RGBA8, {1024, 1024});
+        GL::Renderbuffer renderbufferB{NoCreate};
+        GL::Texture2D textureB{NoCreate};
+        if(data.texture)
+            textureB = GL::Texture2D{};
+        else
+            renderbufferB = GL::Renderbuffer{};
 
-        GL::Framebuffer b{{{}, {1024, 1024}}};
-
-        /* Like above, but binding after `b` is created, to see whether the
-           leak happens due to a DSA creation or due to DSA attachment */
-        if(data.bindAfterCreation) {
+        /* Between creating renderbuffer and setting storage */
+        if(data.bindAt == 1) {
             if(data.drawBinding)
                 a.bind();
             else
                 a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
         }
 
-        b.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, colorB);
+        if(data.texture)
+            textureB.setStorage(1, TextureFormat::RGBA8, {1024, 1024});
+        else
+            renderbufferB.setStorage(RenderbufferFormat::RGBA8, {1024, 1024});
+
+        /* Between setting renderbuffer storage and creating a framebuffer */
+        if(data.bindAt == 2) {
+            if(data.drawBinding)
+                a.bind();
+            else
+                a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+        }
+
+        GL::Framebuffer b{{{}, {1024, 1024}}};
+
+        /* After creating a framebuffer */
+        if(data.bindAt == 3) {
+            if(data.drawBinding)
+                a.bind();
+            else
+                a.read({{}, {1, 1}}, Magnum::PixelFormat::RGBA8Unorm);
+        }
+
+        if(data.texture)
+            b.attachTexture(GL::Framebuffer::ColorAttachment{0}, textureB, 0);
+        else
+            b.attachRenderbuffer(GL::Framebuffer::ColorAttachment{0}, renderbufferB);
 
         MAGNUM_VERIFY_NO_GL_ERROR();
 
         /* Query memory usage after the first iteration for diagnostic
            purposes */
         if(i == 0) {
+            GL::Renderer::finish();
             after = Utility::System::memoryUsage();
             CORRADE_VERIFY(after);
         }
@@ -1430,6 +1473,7 @@ void FramebufferGLTest::attachWhileOtherBoundLeaksIntelWindows() {
 
     /* After deleting everything there could still be some extra state for some
        framebuffers lying around, but not for all 20 of them */
+    GL::Renderer::finish();
     Containers::Optional<Utility::System::MemoryUsage> finally = Utility::System::memoryUsage();
     CORRADE_VERIFY(finally);
     CORRADE_INFO("Memory usage before:" << before->virtualSize()/1024 << "kB, after first:" << after->virtualSize()/1024 << "kB, finally:" << finally->virtualSize()/1024);
