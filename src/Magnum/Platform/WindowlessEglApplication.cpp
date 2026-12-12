@@ -630,7 +630,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         Error{} << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
         /* The context isn't made current at this point so unlike the
            destructor we don't need to call eglMakeCurrent() here */
-        eglDestroyContext(_display, _context);
+        eglDestroyContext(display, context);
         eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
         if(window) {
