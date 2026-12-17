@@ -1202,6 +1202,17 @@ void Mesh::createImplementationVAODSA(Mesh& self) {
     glCreateVertexArrays(1, &self._id);
     self._flags |= ObjectFlag::Created;
 }
+
+#ifndef CORRADE_TARGET_WINDOWS
+void Mesh::createImplementationVAODSANvidia(Mesh& self) {
+    createImplementationVAODSA(self);
+    /* See the "nv-quadro-unix-dsa-vao-creation-forgets-index-buffer"
+       workaround for details. Cannot call createIfNotAlready() here because
+       _flags contain ObjectFlag::Created and thus it'd be a no-op. This
+       performs the bind-to-create unconditionally. */
+    self.bindVAO();
+}
+#endif
 #endif
 
 void Mesh::destroyImplementationDefault(Mesh&) {}

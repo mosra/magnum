@@ -143,6 +143,9 @@ struct MeshGLTest: OpenGLTester {
     void setIndexBufferMovedOutInstance();
     template<class T> void setIndexBufferTransferOwnership();
     template<class T> void setIndexBufferRangeTransferOwnership();
+    #ifndef MAGNUM_TARGET_GLES
+    void setIndexBufferNvidia();
+    #endif
 
     void addEmptyBuffer();
 
@@ -838,7 +841,11 @@ MeshGLTest::MeshGLTest() {
               &MeshGLTest::setIndexBufferTransferOwnership<GL::MeshIndexType>,
               &MeshGLTest::setIndexBufferTransferOwnership<Magnum::MeshIndexType>,
               &MeshGLTest::setIndexBufferRangeTransferOwnership<GL::MeshIndexType>,
-              &MeshGLTest::setIndexBufferRangeTransferOwnership<Magnum::MeshIndexType>});
+              &MeshGLTest::setIndexBufferRangeTransferOwnership<Magnum::MeshIndexType>,
+              #ifndef MAGNUM_TARGET_GLES
+              &MeshGLTest::setIndexBufferNvidia,
+              #endif
+              });
 
     addInstancedTests({&MeshGLTest::addEmptyBuffer},
         Containers::arraySize(AddEmptyBufferData));
@@ -2915,6 +2922,52 @@ template<class T> void MeshGLTest::setIndexBufferRangeTransferOwnership() {
 
     CORRADE_VERIFY(!glIsBuffer(id));
 }
+
+#ifndef MAGNUM_TARGET_GLES
+void MeshGLTest::setIndexBufferNvidia() {
+    /* Repro for the "nv-quadro-unix-dsa-vao-creation-forgets-index-buffer"
+       workaround, creating a mesh and then calling a DSA API right after.
+       With the workaround disabled, Quadro cards with threaded optimizations
+       enabled (__GL_THREADED_OPTIMIZATIONS=1 in the environment) will crash
+       when drawing due to errorneously reading from CPU memory.
+
+       The crash happens only if the mesh is drawn right after creation, with
+       nothing else like shader or framebuffer creation happening in between.
+       Which is what setIndexBuffer() above does, so the bug doesn't reproduce
+       there. */
+
+    Renderbuffer renderbuffer;
+    renderbuffer.setStorage(RenderbufferFormat::RGBA8, Vector2i{1});
+    Framebuffer framebuffer{{{}, Vector2i{1}}};
+    framebuffer
+        .attachRenderbuffer(Framebuffer::ColorAttachment{0}, renderbuffer)
+        .bind();
+    FloatShader shader{"float", "vec4(valueInterpolated, 0.0, 0.0, 0.0)"};
+
+    /* Create also the buffers before so the two commented lines below are
+       really just two DSA calls with nothing in between */
+    Buffer vertices{Containers::arrayView({Math::unpack<Float, UnsignedByte>(133)})};
+    Buffer indices{Containers::arrayView({0u})};
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
+
+    /* With DSA used, this calls glCreateVertexArray(). The workaround binds
+       the vertex array right after, which fixes the crash. */
+    Mesh mesh;
+
+    /* This then calls DSA glEnableVertexArrayAttrib(), which triggers the
+       bug. */
+    mesh.addVertexBuffer(vertices, 0, Attribute<0, Float>{})
+        .setIndexBuffer(indices, 0, MeshIndexType::UnsignedInt)
+        .setPrimitive(MeshPrimitive::Points)
+        .setCount(1);
+    shader.draw(mesh);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
+
+    CORRADE_COMPARE(framebuffer.read({{}, {1, 1}}, {PixelFormat::RGBA, PixelType::UnsignedByte}).pixels<Color4ub>()[0][0].r(), 133);
+}
+#endif
 
 void MeshGLTest::addEmptyBuffer() {
     auto&& data = AddEmptyBufferData[testCaseInstanceId()];
