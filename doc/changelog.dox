@@ -268,6 +268,10 @@ See also:
     with Quadro / RTX PRO cards when DSA codepaths for @ref GL::Buffer are
     used. See @ref opengl-workarounds for more information. See also
     [mosra/magnum#676](https://github.com/mosra/magnum/issues/676).
+-   A new @cpp "nv-quadro-unix-dsa-vao-creation-forgets-index-buffer" @ce
+    workaround where NVidia Quadro / RTX PRO cards forget index buffer binding
+    in meshes created using DSA codepaths in certain cases. See
+    @ref opengl-workarounds for more information.
 -   A new @cpp "nv-framebuffer-invalidation-wants-draw-binding" @ce workaround
     for @ref GL::Framebuffer::invalidate() affecting unrelated framebuffers on
     NVidia. See @ref opengl-workarounds for more information.

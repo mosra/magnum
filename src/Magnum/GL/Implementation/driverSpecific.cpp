@@ -254,6 +254,23 @@ constexpr Containers::StringView KnownWorkarounds[]{
    investigation. Yet at least. */
 "nv-quadro-windows-broken-buffer-dsa"_s,
 #endif
+
+#ifndef CORRADE_TARGET_WINDOWS
+/* With Quadro / RTX PRO cards on Linux (so likely anything except Windows) and
+   NVidia threaded optimizations enabled (so either explicitly
+   __GL_THREADED_OPTIMIZATIONS=1 in the environment or the default that seems
+   to differ between GeForce and Quadro cards where only Quadro cards seem to
+   have it enabled by default), if a DSA call is the first use of a DSA-created
+   VAO, the driver's application thread stops tracking its index buffer and the
+   next indexed draw crashes due to wrongly reading from CPU memory. Binding
+   the VAO once after creation fixes the crash. Minimal repro case is in
+   MeshGLTest::setIndexBufferNvidia().
+
+   Does not happen with non-Quadro cards, and because this depends on the
+   threaded optimizations that don't seem to be a thing on Windows, it's
+   currently not enabled elsewhere. */
+"nv-quadro-unix-dsa-vao-creation-forgets-index-buffer"_s,
+#endif
 #endif
 
 #ifndef MAGNUM_TARGET_WEBGL

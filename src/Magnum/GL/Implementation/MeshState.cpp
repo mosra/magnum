@@ -83,7 +83,18 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
                 attributePointerImplementation = &Mesh::attributePointerImplementationVAODSA;
             }
 
-            createImplementation = &Mesh::createImplementationVAODSA;
+            /* And these days NVidia is special too. But only Quadro / RTX PRO
+               cards, detectable by *not* having GeForce in the name, and only
+               with threaded optimizations specific to Linux etc. */
+            #ifndef CORRADE_TARGET_WINDOWS
+            if((context.detectedDriver() & Context::DetectedDriver::NVidia) && !context.rendererString().contains("GeForce"_s) && !context.isDriverWorkaroundDisabled("nv-quadro-unix-dsa-vao-creation-forgets-index-buffer"_s)) {
+                createImplementation = &Mesh::createImplementationVAODSANvidia;
+            } else
+            #endif
+            {
+                createImplementation = &Mesh::createImplementationVAODSA;
+            }
+
             bindIndexBufferImplementation = &Mesh::bindIndexBufferImplementationVAODSA;
         } else
         #endif

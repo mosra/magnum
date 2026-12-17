@@ -1331,6 +1331,9 @@ class MAGNUM_GL_EXPORT Mesh: public AbstractObject {
         static void MAGNUM_GL_LOCAL createImplementationVAO(Mesh& self);
         #ifndef MAGNUM_TARGET_GLES
         static void MAGNUM_GL_LOCAL createImplementationVAODSA(Mesh& self);
+        #ifndef CORRADE_TARGET_WINDOWS
+        static void MAGNUM_GL_LOCAL createImplementationVAODSANvidia(Mesh& self);
+        #endif
         #endif
 
         static void MAGNUM_GL_LOCAL destroyImplementationDefault(Mesh& self);
