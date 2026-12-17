@@ -99,57 +99,33 @@ BufferState::BufferState(Context& context, Containers::StaticArrayView<Implement
     , uniformOffsetAlignment{0}, maxUniformBindings{0}
     #endif
 {
-    /* DSA, except Intel Windows, because I have no patience for that anymore */
+    /* DSA except Intel Windows, because I have no patience for that anymore,
+       and except NVidia. DSA/non-DSA creation handled below. */
     #ifndef MAGNUM_TARGET_GLES
     if(context.isExtensionSupported<Extensions::ARB::direct_state_access>()
         #ifdef CORRADE_TARGET_WINDOWS
         && (!(context.detectedDriver() & Context::DetectedDriver::IntelWindows) ||
         context.isDriverWorkaroundDisabled("intel-windows-crazy-broken-buffer-dsa"_s))
         #endif
+        && (!(context.detectedDriver() & Context::DetectedDriver::NVidia) ||
+        context.isDriverWorkaroundDisabled("nv-broken-buffer-dsa"_s))
     ) {
         extensions[Extensions::ARB::direct_state_access::Index] =
                    Extensions::ARB::direct_state_access::string();
 
-        /* Using the glCreateBuffer() API even with the "nv-broken-buffer-dsa"
-           workaround as otherwise the mesh VAO + DSA code paths can cause GL
-           errors or even crashes if attempting to attach empty index or vertex
-           buffers -- i.e., glGenBuffers() doesn't actually create the buffer,
-           so attempting to call glVertexArrayElementBuffer() with such a
-           buffer leads to a GL error, and then (once filling the buffer)
-           drawing such a mesh leads to a crash because it's trying to fetch
-           the indices from CPU-side null pointer.
-
-           See the MeshGLTest::addEmptyBuffer() test for a repro case. */
-        createImplementation = &Buffer::createImplementationDSA;
-
-        if(!(context.detectedDriver() & Context::DetectedDriver::NVidia) ||
-        context.isDriverWorkaroundDisabled("nv-broken-buffer-dsa"_s)) {
-            copyImplementation = &Buffer::copyImplementationDSA;
-            storageImplementation = &Buffer::storageImplementationDSA;
-            getParameterImplementation = &Buffer::getParameterImplementationDSA;
-            getSubDataImplementation = &Buffer::getSubDataImplementationDSA;
-            dataImplementation = &Buffer::dataImplementationDSA;
-            subDataImplementation = &Buffer::subDataImplementationDSA;
-            mapImplementation = &Buffer::mapImplementationDSA;
-            mapRangeImplementation = &Buffer::mapRangeImplementationDSA;
-            flushMappedRangeImplementation = &Buffer::flushMappedRangeImplementationDSA;
-            unmapImplementation = &Buffer::unmapImplementationDSA;
-        } else {
-            copyImplementation = &Buffer::copyImplementationDefault;
-            storageImplementation = &Buffer::storageImplementationDefault;
-            getParameterImplementation = &Buffer::getParameterImplementationDefault;
-            getSubDataImplementation = &Buffer::getSubDataImplementationDefault;
-            dataImplementation = &Buffer::dataImplementationDefault;
-            subDataImplementation = &Buffer::subDataImplementationDefault;
-            mapImplementation = &Buffer::mapImplementationDefault;
-            mapRangeImplementation = &Buffer::mapRangeImplementationDefault;
-            flushMappedRangeImplementation = &Buffer::flushMappedRangeImplementationDefault;
-            unmapImplementation = &Buffer::unmapImplementationDefault;
-        }
+        copyImplementation = &Buffer::copyImplementationDSA;
+        storageImplementation = &Buffer::storageImplementationDSA;
+        getParameterImplementation = &Buffer::getParameterImplementationDSA;
+        getSubDataImplementation = &Buffer::getSubDataImplementationDSA;
+        dataImplementation = &Buffer::dataImplementationDSA;
+        subDataImplementation = &Buffer::subDataImplementationDSA;
+        mapImplementation = &Buffer::mapImplementationDSA;
+        mapRangeImplementation = &Buffer::mapRangeImplementationDSA;
+        flushMappedRangeImplementation = &Buffer::flushMappedRangeImplementationDSA;
+        unmapImplementation = &Buffer::unmapImplementationDSA;
     } else
     #endif
     {
-        createImplementation = &Buffer::createImplementationDefault;
         #ifndef MAGNUM_TARGET_GLES2
         copyImplementation = &Buffer::copyImplementationDefault;
         #endif
@@ -168,6 +144,32 @@ BufferState::BufferState(Context& context, Containers::StaticArrayView<Implement
         flushMappedRangeImplementation = &Buffer::flushMappedRangeImplementationDefault;
         unmapImplementation = &Buffer::unmapImplementationDefault;
         #endif
+    }
+
+    /* DSA creation, except Intel Windows like above. OTOH using the
+       glCreateBuffer() API even with the "nv-broken-buffer-dsa" workaround as
+       otherwise the mesh VAO + DSA code paths can cause GL errors or even
+       crashes if attempting to attach empty index or vertex buffers -- i.e.,
+       glGenBuffers() doesn't actually create the buffer, so attempting to call glVertexArrayElementBuffer() with such a buffer leads to a GL error, and
+       then (once filling the buffer) drawing such a mesh leads to a crash
+       because it's trying to fetch the indices from CPU-side null pointer.
+
+       See the MeshGLTest::addEmptyBuffer() test for a repro case. */
+    #ifndef MAGNUM_TARGET_GLES
+    if(context.isExtensionSupported<Extensions::ARB::direct_state_access>()
+        #ifdef CORRADE_TARGET_WINDOWS
+        && (!(context.detectedDriver() & Context::DetectedDriver::IntelWindows) ||
+        context.isDriverWorkaroundDisabled("intel-windows-crazy-broken-buffer-dsa"_s))
+        #endif
+    ) {
+        extensions[Extensions::ARB::direct_state_access::Index] =
+                   Extensions::ARB::direct_state_access::string();
+
+        createImplementation = &Buffer::createImplementationDSA;
+    } else
+    #endif
+    {
+        createImplementation = &Buffer::createImplementationDefault;
     }
 
     #ifndef MAGNUM_TARGET_GLES
