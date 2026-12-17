@@ -263,9 +263,10 @@ See also:
     on exit happening with Mesa 24 when the DSA variants of
     @ref GL::Framebuffer::clearColor() and related APIs are used.  See
     @ref opengl-workarounds for more information.
--   A new @cpp "nv-broken-buffer-dsa" @ce workaround for a rendering corruption
-    on NVidia 572.82 drivers happening when DSA codepaths for @ref GL::Buffer
-    are used. See @ref opengl-workarounds for more information. See also
+-   A new @cpp "nv-quadro-windows-broken-buffer-dsa" @ce workaround for a
+    rendering corruption on NVidia 572.82 drivers happening only on Windows
+    with Quadro / RTX PRO cards when DSA codepaths for @ref GL::Buffer are
+    used. See @ref opengl-workarounds for more information. See also
     [mosra/magnum#676](https://github.com/mosra/magnum/issues/676).
 -   A new @cpp "nv-framebuffer-invalidation-wants-draw-binding" @ce workaround
     for @ref GL::Framebuffer::invalidate() affecting unrelated framebuffers on

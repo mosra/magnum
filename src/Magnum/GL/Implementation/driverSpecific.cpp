@@ -240,19 +240,20 @@ constexpr Containers::StringView KnownWorkarounds[]{
    returns false instead of segfaulting. */
 "nv-egl-crashy-query-device-attrib"_s,
 
-/* On NV driver 572.83 and likely 566.24 as well, DSA buffer APIs don't work.
-   This was reported on Windows with a NVIDIA RTX 2000 ADA generation graphics
-   card, and downgrading to 556.39 fixes that. A similar issue was reported
-   with A3000 on Windows. On Arch, RTX 3050 and 570.86 it doesn't happen. Not
-   sure if it's really specific to that GPU generation or it's just a
-   regression in the platform-independent GL frontend that affects only some
-   cards somehow.
+#ifdef CORRADE_TARGET_WINDOWS
+/* With Quadro / RTX PRO cards on Windows, NV driver 572.83 and likely 566.24
+   as well, DSA buffer APIs don't work. This was reported with a NVIDIA RTX
+   2000 ADA generation graphics card as well as A5000, and downgrading to
+   556.39 fixes that. A similar issue was reported with A3000. On Arch, RTX
+   3050 and 570.86 it doesn't happen, so this seems to be limited to just
+   "non-GeForce" cards and Windows.
 
    The behavior is similar to the one explained below in the
    "intel-windows-crazy-broken-buffer-dsa" workaround (ImGui rendering
    flickering a lot), but as I cannot reproduce locally I'm not doing the same
    investigation. Yet at least. */
-"nv-broken-buffer-dsa"_s,
+"nv-quadro-windows-broken-buffer-dsa"_s,
+#endif
 #endif
 
 #ifndef MAGNUM_TARGET_WEBGL
@@ -409,7 +410,8 @@ constexpr Containers::StringView KnownWorkarounds[]{
    - With both enabled, things seem to be fine, and I hope it stays that way
      also for future driver updates.
 
-   See also the "nv-broken-buffer-dsa" workaround, which is similar. */
+   See also the "nv-quadro-windows-broken-buffer-dsa"workaround, which is
+   similar. */
 "intel-windows-crazy-broken-buffer-dsa"_s,
 "intel-windows-crazy-broken-vao-dsa"_s,
 

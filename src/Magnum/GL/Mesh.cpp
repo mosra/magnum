@@ -1271,8 +1271,8 @@ void Mesh::attributePointerImplementationVAODSA(Mesh& self, AttributeLayout&& at
        not glBindBuffer()), if empty, otherwise a GL error or a crash later at
        draw may occur. See MeshGLTest::addEmptyBuffer() for a repro case,
        especially important in relation to workarounds that disable DSA for
-       buffers but not meshes. In case of "nv-broken-buffer-dsa" DSA is still
-       used for buffer creation so that's fine, in case of
+       buffers but not meshes. In case of "nv-quadro-windows-broken-buffer-dsa"
+       DSA is still used for buffer creation so that's fine, in case of
        "intel-windows-crazy-broken-buffer-dsa" there's also an accompanying
        "intel-windows-crazy-broken-vao-dsa" that disables VAO DSA code paths as
        well so that's fine too. Similar case is with
@@ -1400,8 +1400,8 @@ void Mesh::bindIndexBufferImplementationVAODSA(Mesh& self, Buffer& buffer) {
        not glBindBuffer()), if empty, otherwise a GL error or a crash later at
        draw may occur. See MeshGLTest::addEmptyBuffer() for a repro case,
        especially important in relation to workarounds that disable DSA for
-       buffers but not meshes. In case of "nv-broken-buffer-dsa" DSA is still
-       used for buffer creation so that's fine, in case of
+       buffers but not meshes. In case of "nv-quadro-windows-broken-buffer-dsa"
+       DSA is still used for buffer creation so that's fine, in case of
        "intel-windows-crazy-broken-buffer-dsa" there's also an accompanying
        "intel-windows-crazy-broken-vao-dsa" that disables VAO DSA code paths as
        well so that's fine too. Similar case is with
