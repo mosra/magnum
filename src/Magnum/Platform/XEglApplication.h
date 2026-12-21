@@ -30,7 +30,7 @@
 /** @file
  * @brief Class @ref Magnum::Platform::XEglApplication, macro @ref MAGNUM_XEGLAPPLICATION_MAIN()
  * @m_deprecated_since_latest Use @ref Magnum/Platform/Sdl2Application.h or
- *      @ref Magnum/Platform/GlfwApplication.h instead
+ *      @ref Magnum/Platform/GlfwApplication.h instead.
  */
 #endif
 
@@ -47,7 +47,7 @@ namespace Magnum { namespace Platform {
 /**
 @brief X/EGL application
 @m_deprecated_since_latest Use @ref Sdl2Application or @ref GlfwApplication
-    instead
+    instead.
 
 @m_keywords{Application}
 
@@ -141,8 +141,8 @@ class CORRADE_DEPRECATED("use Sdl2Application or GlfwApplication instead") XEglA
 /** @hideinitializer
 @brief Entry point for X/EGL-based applications
 @param className Class name
-@m_deprecated_since_latest Use @relativeref{Magnum,Platform::Sdl2Application}
-    or @relativeref{Magnum,Platform::GlfwApplication} instead
+@m_deprecated_since_latest Use @ref Magnum::Platform::Sdl2Application or
+    @ref Magnum::Platform::GlfwApplication instead.
 
 @m_keywords{MAGNUM_APPLICATION_MAIN()}
 

@@ -31,7 +31,7 @@
 /** @file
  * @brief Class @ref Magnum::Platform::AbstractXApplication
  * @m_deprecated_since_latest Use @ref Magnum/Platform/Sdl2Application.h or
- *      @ref Magnum/Platform/GlfwApplication.h instead
+ *      @ref Magnum/Platform/GlfwApplication.h instead.
  */
 #endif
 
@@ -88,7 +88,7 @@ namespace Implementation {
 /** @nosubgrouping
 @brief Base for X11-based applications
 @m_deprecated_since_latest Use @ref Sdl2Application or @ref GlfwApplication
-    instead
+    instead.
 
 Supports keyboard and mouse handling. See @ref platform for brief introduction.
 

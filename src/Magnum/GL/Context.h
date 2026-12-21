@@ -453,7 +453,7 @@ class MAGNUM_GL_EXPORT Context {
             Angle = 1 << 1,
             #endif
 
-            #ifdef MAGNUM_TARGET_WEBGL
+            #if defined(MAGNUM_TARGET_WEBGL) || defined(DOXYGEN_GENERATING_OUTPUT)
             /**
              * Chrome and Chromium-based browsers. See also
              * @ref DetectedDriver::Angle and @ref DetectedDriver::SwiftShader.
