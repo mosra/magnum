@@ -16,7 +16,7 @@ prepare() {
     # rsync can't create the directory on its own if it doesn't exist at all,
     # heh
     mkdir -p $(em-config CACHE)/sysroot/include/
-    # This is needed in order to fill ~/.emscripten_cache/sysroot/ with
+    # This is needed in order to fill ~/.cache/emscripten/sysroot/ with
     # up-to-date dependency headers and libs. There's
     #   embuilder build sysroot --force
     # as suggested in https://github.com/emscripten-core/emscripten/pull/13090
@@ -26,6 +26,10 @@ prepare() {
     # Could use cp -rp instead of rsync if the system include dir didn't have
     # that stupid designed-to-fail version.h :(
     rsync -rlt /usr/lib/emscripten/system/include/ --exclude=emscripten/version.h $(em-config CACHE)/sysroot/include/
+    # TODO: right now, there are no magnum-only dependencies that would rely on
+    #   CMake configs. Once there are, share/ and lib/ has to get copied as
+    #   well, as is done in the Emscripten PKGBUILDs in the magnum-plugins
+    #   repository.
 }
 
 build() {
