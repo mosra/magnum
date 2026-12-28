@@ -446,22 +446,23 @@ bool EmscriptenApplication::tryCreate(const Configuration& configuration, const 
         Error{} << "Platform::EmscriptenApplication::tryCreate(): cannot create WebGL context";
         return false;
     }
+    Containers::ScopeGuard destroyContext{glContext, emscripten_webgl_destroy_context};
 
     /* Make the context current */
     CORRADE_INTERNAL_ASSERT_OUTPUT(emscripten_webgl_make_context_current(glContext) == EMSCRIPTEN_RESULT_SUCCESS);
 
-    /* Destroy everything also when the Magnum context creation fails */
-    if(!_context->tryCreate(glConfiguration)) {
-        emscripten_webgl_destroy_context(glContext);
+    /* Bail also when the Magnum context creation fails */
+    if(!_context->tryCreate(glConfiguration))
         return false;
-    }
 
-    /* Everything went well, setup callbacks and save the variables to members.
-       Done this way to prevent accidents where a tryCreate() failure would
-       result in _glContext etc. set to some dangling value. */
+    /* Everything went well, setup callbacks, save the variables to members and
+       release the guards. Done this way to prevent accidents where a
+       tryCreate() failure would result in _glContext etc. set to some dangling
+       value. */
     CORRADE_INTERNAL_ASSERT(!_callback && !_glContext);
     setupCallbacks(configuration.windowFlags(), configuration.flags() >= Configuration::Flag::AlwaysRequestAnimationFrame);
     _glContext = glContext;
+    destroyContext.release();
     return true;
 }
 #endif
