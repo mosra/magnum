@@ -29,6 +29,7 @@
 
 #include "WindowlessCglApplication.h"
 
+#include <Corrade/Containers/ScopeGuard.h>
 #include <Corrade/Utility/Assert.h>
 #include <Corrade/Utility/Debug.h>
 
@@ -69,20 +70,23 @@ WindowlessCglContext::WindowlessCglContext(const Configuration& configuration, G
             }
         }
     }
+    Containers::ScopeGuard destroyPixelFormat{[pixelFormat]{
+        CGLDestroyPixelFormat(pixelFormat);
+    }};
 
     CGLContextObj context;
     if(CGLCreateContext(pixelFormat, configuration.sharedContext(), &context) != kCGLNoError) {
         Error{} << "Platform::WindowlessCglContext: cannot create context";
-        CGLDestroyPixelFormat(pixelFormat);
         return;
     }
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a creation failure would result in _context etc.
-       set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a creation failure
+       would result in _context etc. set to some dangling value. */
     CORRADE_INTERNAL_ASSERT(!_pixelFormat && !_context);
     _pixelFormat = pixelFormat;
     _context = context;
+    destroyPixelFormat.release();
 }
 
 WindowlessCglContext::WindowlessCglContext(WindowlessCglContext&& other) noexcept: _pixelFormat{other._pixelFormat}, _context{other._context} {
