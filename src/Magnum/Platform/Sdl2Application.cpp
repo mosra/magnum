@@ -43,6 +43,7 @@
 #include <emscripten/emscripten.h>
 #include <emscripten/html5.h>
 #endif
+#include <Corrade/Containers/ScopeGuard.h>
 #include <Corrade/Utility/Algorithms.h>
 #include <Corrade/Utility/Arguments.h>
 
@@ -646,6 +647,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
         Error{} << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
         return false;
     }
+    Containers::ScopeGuard destroyWindow{window, SDL_DestroyWindow};
 
     /* Emscripten-specific initialization */
     #else
@@ -693,17 +695,20 @@ bool Sdl2Application::tryCreate(const Configuration& configuration) {
         Error{} << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         return false;
     }
+    Containers::ScopeGuard freeSurface{surface, SDL_FreeSurface};
     #endif
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a tryCreate() failure would result in _window
-       etc. set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a tryCreate() failure
+       would result in _window etc. set to some dangling value. */
     #ifndef CORRADE_TARGET_EMSCRIPTEN
     CORRADE_INTERNAL_ASSERT(!_window);
     _window = window;
+    destroyWindow.release();
     #else
     CORRADE_INTERNAL_ASSERT(!_surface);
     _surface = surface;
+    freeSurface.release();
     #endif
     return true;
 }
@@ -833,6 +838,7 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
         Error{} << "Platform::Sdl2Application::tryCreate(): cannot create window:" << SDL_GetError();
         return false;
     }
+    Containers::ScopeGuard destroyWindow{window, SDL_DestroyWindow};
 
     /* Create context */
     #ifndef MAGNUM_TARGET_GLES
@@ -911,9 +917,9 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     /* Cannot create context (or fallback compatibility context on desktop) */
     if(!glContext) {
         Error{} << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
-        SDL_DestroyWindow(window);
         return false;
     }
+    Containers::ScopeGuard deleteContext{glContext, SDL_GL_DeleteContext};
 
     #ifdef CORRADE_TARGET_IOS
     /* iOS has zero initial GL_VIEWPORT size, get drawable size and put it back
@@ -972,18 +978,12 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
         Error{} << "Platform::Sdl2Application::tryCreate(): cannot create context:" << SDL_GetError();
         return false;
     }
+    Containers::ScopeGuard freeSurface{surface, SDL_FreeSurface};
     #endif
 
-    /* Destroy everything also when the Magnum context creation fails */
-    if(!_context->tryCreate(glConfiguration)) {
-        #ifndef CORRADE_TARGET_EMSCRIPTEN
-        SDL_GL_DeleteContext(glContext);
-        SDL_DestroyWindow(window);
-        #else
-        SDL_FreeSurface(surface);
-        #endif
+    /* Bail also when the Magnum context creation fails */
+    if(!_context->tryCreate(glConfiguration))
         return false;
-    }
 
     #ifndef CORRADE_TARGET_EMSCRIPTEN
     /* Show the window once we are sure that everything is okay */
@@ -1000,16 +1000,19 @@ bool Sdl2Application::tryCreate(const Configuration& configuration, const GLConf
     }
     #endif
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a tryCreate() failure would result in _window
-       etc. set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a tryCreate() failure
+       would result in _window etc. set to some dangling value. */
     #ifndef CORRADE_TARGET_EMSCRIPTEN
     CORRADE_INTERNAL_ASSERT(!_window && !_glContext);
     _window = window;
     _glContext = glContext;
+    destroyWindow.release();
+    deleteContext.release();
     #else
     CORRADE_INTERNAL_ASSERT(!_surface);
     _surface = surface;
+    freeSurface.release();
     #endif
     return true;
 }
