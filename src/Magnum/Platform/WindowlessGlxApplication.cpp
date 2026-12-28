@@ -84,13 +84,13 @@ struct XlibErrorHandler {
 
 WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configuration& configuration, GLContext* const magnumContext) {
     Display* const display = XOpenDisplay(nullptr);
+    Containers::ScopeGuard closeDisplay{display, XCloseDisplay};
 
     /* Check version */
     int major, minor;
     glXQueryVersion(display, &major, &minor);
     if(major == 1 && minor < 4) {
         Error{} << "Platform::WindowlessGlxContext: GLX version 1.4 or greater is required";
-        XCloseDisplay(display);
         return;
     }
 
@@ -100,7 +100,6 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
     GLXFBConfig* configs = glXChooseFBConfig(display, DefaultScreen(display), fbAttributes, &configCount);
     if(!configCount) {
         Error{} << "Platform::WindowlessGlxContext: no supported framebuffer configuration found";
-        XCloseDisplay(display);
         return;
     }
     Containers::ScopeGuard freeConfigs{configs, XFree};
@@ -113,6 +112,9 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
     };
     const GLXPbuffer pbuffer = glXCreatePbuffer(display, configs[0], pbufferAttributes);
     CORRADE_INTERNAL_ASSERT(pbuffer);
+    Containers::ScopeGuard destroyPbuffer{[display, pbuffer]{
+        glXDestroyPbuffer(display, pbuffer);
+    }};
 
     /* Get pointer to proper context creation function */
     const PFNGLXCREATECONTEXTATTRIBSARBPROC glXCreateContextAttribsARB = reinterpret_cast<PFNGLXCREATECONTEXTATTRIBSARBPROC>(glXGetProcAddress(reinterpret_cast<const GLubyte*>("glXCreateContextAttribsARB")));
@@ -220,9 +222,9 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
         GLXContext currentContext = glXGetCurrentContext();
         if(!glXMakeContextCurrent(display, pbuffer, pbuffer, context)) {
             Error{} << "Platform::WindowlessGlxContext: cannot make context current";
+            /* At this point the context doesn't have a ScopeGuard yet, destroy
+               manually */
             glXDestroyContext(display, context);
-            glXDestroyPbuffer(display, pbuffer);
-            XCloseDisplay(display);
             return;
         }
 
@@ -235,7 +237,9 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
         {
             /* Schedule the core context for destruction. It was made current
                above so the actual destruction happens only after the
-               glXMakeContextCurrent() call below. */
+               glXMakeContextCurrent() call below. Also at this point the
+               context doesn't have a ScopeGuard yet so we can destroy
+               manually. */
             glXDestroyContext(display, context);
 
             /* Create a compatibility context instead */
@@ -285,18 +289,24 @@ WindowlessGlxContext::WindowlessGlxContext(const WindowlessGlxContext::Configura
             XGetErrorText(display, xlibErrorCode, buffer, sizeof(buffer));
             e << Debug::nospace << ":" << buffer;
         }
-        glXDestroyPbuffer(display, pbuffer);
-        XCloseDisplay(display);
         return;
     }
+    Containers::ScopeGuard destroyContext{[display, context]{
+        /* The context isn't made current during the constructor so unlike the
+           destructor we don't need to call glXMakeContextCurrent() here */
+        glXDestroyContext(display, context);
+    }};
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a creation failure would result in _context etc.
-       set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a creation failure
+       would result in _context etc. set to some dangling value. */
     CORRADE_INTERNAL_ASSERT(!_display && !_pbuffer && !_context);
     _display = display;
     _pbuffer = pbuffer;
     _context = context;
+    closeDisplay.release();
+    destroyPbuffer.release();
+    destroyContext.release();
 }
 
 WindowlessGlxContext::WindowlessGlxContext(WindowlessGlxContext&& other) noexcept: _display{other._display}, _pbuffer{other._pbuffer}, _context{other._context} {
