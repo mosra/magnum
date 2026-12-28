@@ -31,6 +31,7 @@
 #include "GlfwApplication.h"
 
 #include <Corrade/Containers/Array.h>
+#include <Corrade/Containers/ScopeGuard.h>
 #include <Corrade/Containers/StridedArrayView.h>
 #include <Corrade/Utility/Arguments.h>
 #include <Corrade/Utility/Unicode.h>
@@ -632,6 +633,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration) {
         Error{} << "Platform::GlfwApplication::tryCreate(): cannot create window";
         return false;
     }
+    Containers::ScopeGuard destroyWindow{window, glfwDestroyWindow};
 
     /* Proceed with configuring other stuff that couldn't be done with window
        hints */
@@ -643,11 +645,12 @@ bool GlfwApplication::tryCreate(const Configuration& configuration) {
     CORRADE_IGNORE_DEPRECATED_POP
     #endif
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a tryCreate() failure would result in _window
-       etc. set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a tryCreate() failure
+       would result in _window etc. set to some dangling value. */
     CORRADE_INTERNAL_ASSERT(!_window);
     _window = window;
+    destroyWindow.release();
     return true;
 }
 
@@ -800,6 +803,7 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
         Error{} << "Platform::GlfwApplication::tryCreate(): cannot create a window with OpenGL context";
         return false;
     }
+    Containers::ScopeGuard destroyWindow{window, glfwDestroyWindow};
 
     /* Proceed with configuring other stuff that couldn't be done with window
        hints */
@@ -825,11 +829,9 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     const bool patchViewportSize = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND && !_context->isDriverWorkaroundDisabled("glfw-unscaled-initial-wayland-viewport"_s);
     #endif
 
-    /* Destroy everything when the Magnum context creation fails */
-    if(!_context->tryCreate(glConfiguration)) {
-        glfwDestroyWindow(window);
+    /* Bail also when the Magnum context creation fails */
+    if(!_context->tryCreate(glConfiguration))
         return false;
-    }
 
     /* Show the window once we are sure that everything is okay. This
        apparently causes a minimized window to get restored, so perform the
@@ -856,11 +858,12 @@ bool GlfwApplication::tryCreate(const Configuration& configuration, const GLConf
     if(configuration.windowFlags() >= WindowFlag::Minimized)
         glfwIconifyWindow(window);
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a tryCreate() failure would result in _window
-       etc. set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a tryCreate() failure
+       would result in _window etc. set to some dangling value. */
     CORRADE_INTERNAL_ASSERT(!_window);
     _window = window;
+    destroyWindow.release();
     return true;
 }
 #endif
