@@ -29,6 +29,7 @@
 #include "WindowlessEglApplication.h"
 
 #include <cstring> /** @todo used by extensionSupported(), clean up */
+#include <Corrade/Containers/ScopeGuard.h>
 #include <Corrade/Utility/Arguments.h>
 #include <Corrade/Utility/Assert.h>
 #include <Corrade/Utility/Debug.h>
@@ -102,9 +103,12 @@ bool extensionSupported(const char* const extensions, Containers::ArrayView<cons
 WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, GLContext* const magnumContext) {
     #ifdef CORRADE_TARGET_WINDOWS
     /*mutable*/ HWND window{};
+    Containers::ScopeGuard destroyWindow{NoCreate};
     /*mutable*/ HDC deviceContext{};
+    Containers::ScopeGuard releaseDeviceContext{NoCreate};
     #endif
     /*mutable*/ EGLDisplay display;
+    Containers::ScopeGuard terminateDisplay{NoCreate};
     #ifndef MAGNUM_TARGET_WEBGL
     /* The user provided a shared context, use the associated display
        directly. We don't call eglInitialize() in this case either -- the
@@ -306,10 +310,14 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 Error() << "Platform::WindowlessEglContext: cannot create window:" << GetLastError();
                 return;
             }
+            destroyWindow = Containers::ScopeGuard{window, DestroyWindow};
 
             /* Initialize */
             deviceContext = GetDC(window);
             display = eglGetDisplay(deviceContext);
+            releaseDeviceContext = Containers::ScopeGuard{[window, deviceContext]{
+                ReleaseDC(window, deviceContext);
+            }};
             #else
             if(!(display = eglGetDisplay(EGL_DEFAULT_DISPLAY))) {
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get default EGL display:" << Implementation::eglErrorString(eglGetError());
@@ -322,6 +330,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
             return;
         }
+        terminateDisplay = Containers::ScopeGuard{display, eglTerminate};
     }
 
     const EGLenum api =
@@ -333,13 +342,6 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         ;
     if(!eglBindAPI(api)) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
-        #ifdef CORRADE_TARGET_WINDOWS
-        if(window) {
-            ReleaseDC(window, deviceContext);
-            DestroyWindow(window);
-        }
-        #endif
         return;
     }
 
@@ -363,25 +365,11 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     EGLint configCount;
     if(!eglChooseConfig(display, attribs, &config, 1, &configCount)) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
-        #ifdef CORRADE_TARGET_WINDOWS
-        if(window) {
-            ReleaseDC(window, deviceContext);
-            DestroyWindow(window);
-        }
-        #endif
         return;
     }
 
     if(!configCount) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
-        eglTerminate(display);
-        #ifdef CORRADE_TARGET_WINDOWS
-        if(window) {
-            ReleaseDC(window, deviceContext);
-            DestroyWindow(window);
-        }
-        #endif
         return;
     }
 
@@ -516,8 +504,9 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         EGLContext currentContext = eglGetCurrentContext();
         if(!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) {
             Error{} << "Platform::WindowlessEglContext: cannot make context current:" << Implementation::eglErrorString(eglGetError());
+            /* At this point the context doesn't have a ScopeGuard yet, destroy
+               manually */
             eglDestroyContext(display, context);
-            eglTerminate(display);
             return;
         }
 
@@ -533,7 +522,8 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         {
             /* Schedule the core context for destruction. It was made current
                above so the actual destruction happens only after the
-               eglMakeCurrent() call below. */
+               eglMakeCurrent() call below. Also at this point the context
+               doesn't have a ScopeGuard yet so we can destroy manually. */
             eglDestroyContext(display, context);
 
             /* Create a compatibility context instead */
@@ -571,15 +561,13 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
     if(!context) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
-        #ifdef CORRADE_TARGET_WINDOWS
-        if(window) {
-            ReleaseDC(window, deviceContext);
-            DestroyWindow(window);
-        }
-        #endif
         return;
     }
+    Containers::ScopeGuard destroyContext{[display, context]{
+        /* The context isn't made current during the constructor so unlike the
+           destructor we don't need to call eglMakeCurrent() here */
+        eglDestroyContext(display, context);
+    }};
 
     #ifdef CORRADE_TARGET_WINDOWS
     /* ANGLE's EGL on Windows needs has an actual window, and so it also needs
@@ -609,6 +597,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
        needs it too, but doesn't crash, only fails to make the context current
        with EGL_BAD_MATCH. Version 4.1 doesn't need this workaround anymore. */
     /*mutable*/ EGLSurface surface{};
+    Containers::ScopeGuard destroySurface{NoCreate};
     if(swiftShaderNeedsSurface) {
         EGLint surfaceAttributes[] = {
             EGL_WIDTH, 32,
@@ -628,34 +617,33 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         #endif
     ) {
         Error{} << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
-        /* The context isn't made current at this point so unlike the
-           destructor we don't need to call eglMakeCurrent() here */
-        eglDestroyContext(display, context);
-        eglTerminate(display);
-        #ifdef CORRADE_TARGET_WINDOWS
-        if(window) {
-            ReleaseDC(window, deviceContext);
-            DestroyWindow(window);
-        }
-        #endif
         return;
     }
+    if(surface)
+        destroySurface = Containers::ScopeGuard{[display, surface]{
+            eglDestroySurface(display, surface);
+        }};
     #endif
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a creation failure would result in _context etc.
-       set to some dangling value. */
+    /* Everything went well, save the variables to members and free the guards.
+       Done this way to prevent accidents where a creation failure would result
+       in _context etc. set to some dangling value. */
     CORRADE_INTERNAL_ASSERT(!_display && !_context);
     _display = display;
     _context = context;
+    terminateDisplay.release();
+    destroyContext.release();
     #ifdef CORRADE_TARGET_WINDOWS
     CORRADE_INTERNAL_ASSERT(!_window && !_deviceContext);
     _window = window;
     _deviceContext = deviceContext;
+    destroyWindow.release();
+    releaseDeviceContext.release();
     #endif
     #if defined(CORRADE_TARGET_WINDOWS) || (defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL))
     CORRADE_INTERNAL_ASSERT(!_surface);
     _surface = surface;
+    destroySurface.release();
     #endif
 }
 
