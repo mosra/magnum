@@ -26,6 +26,7 @@
 
 #include "WindowlessWglApplication.h"
 
+#include <Corrade/Containers/ScopeGuard.h>
 #include <Corrade/Containers/StringView.h>
 #include <Corrade/Utility/Assert.h>
 #include <Corrade/Utility/Debug.h>
@@ -79,6 +80,7 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
         Error() << "Platform::WindowlessWglContext: cannot create window:" << GetLastError();
         return;
     }
+    Containers::ScopeGuard destroyWindow{window, DestroyWindow};
 
     /* Get device context from the newly created window and save the previous
        one. In case the previous one is null, wglMakeCurrent(null, ...) would
@@ -89,6 +91,9 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     const HDC deviceContext = GetDC(window);
     if(!currentDeviceContext)
         currentDeviceContext = deviceContext;
+    Containers::ScopeGuard releaseDeviceContext{[window, deviceContext]{
+        ReleaseDC(window, deviceContext);
+    }};
 
     /* Use first provided pixel format  */
     constexpr static const PIXELFORMATDESCRIPTOR pfd = {
@@ -113,8 +118,6 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     const int pixelFormat = ChoosePixelFormat(deviceContext, &pfd);
     if(!pixelFormat) {
         Error{} << "Platform::WindowlessWglContext: cannot choose pixel format:" << GetLastError();
-        ReleaseDC(window, deviceContext);
-        DestroyWindow(window);
         return;
     }
     /* If choosing the format succeeded, I assume setting it works too */
@@ -127,15 +130,11 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     const HGLRC temporaryContext = wglCreateContext(deviceContext);
     if(!temporaryContext) {
         Error{} << "Platform::WindowlessWglContext: cannot create temporary context:" << GetLastError();
-        ReleaseDC(window, deviceContext);
-        DestroyWindow(window);
         return;
     }
+    Containers::ScopeGuard deleteTemporaryContext{temporaryContext, wglDeleteContext};
     if(!wglMakeCurrent(deviceContext, temporaryContext)) {
         Error{} << "Platform::WindowlessWglContext: cannot make temporary context current:" << GetLastError();
-        wglDeleteContext(temporaryContext);
-        ReleaseDC(window, deviceContext);
-        DestroyWindow(window);
         return;
     }
 
@@ -255,13 +254,11 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
         if(!wglMakeCurrent(deviceContext, context)) {
             Error{} << "Platform::WindowlessWglContext: cannot make context current:" << GetLastError();
 
-            /* Everything failed, at least try to delete the dangling contexts
-               and revert to the previous context to regain some sanity */
+            /* Everything failed, at least revert to the previous context to
+               regain some sanity. At this point the context doesn't have a
+               ScopeGuard yet, destroy it manually. Everything else does. */
             wglMakeCurrent(currentDeviceContext, currentContext);
-            wglDeleteContext(temporaryContext);
             wglDeleteContext(context);
-            ReleaseDC(window, deviceContext);
-            DestroyWindow(window);
             return;
         }
 
@@ -273,7 +270,9 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
             vendorString == "ATI Technologies Inc."_s)
            && (!magnumContext || !magnumContext->isDriverWorkaroundDisabled("no-forward-compatible-core-context"_s)))
         {
-            /* Destroy the core context and create a compatibility one */
+            /* Destroy the core context and create a compatibility one. At this
+               point the context doesn't have a ScopeGuard yet so we can
+               destroy manually. */
             wglDeleteContext(context);
 
             /** @todo duplicated three times, do better */
@@ -301,26 +300,28 @@ WindowlessWglContext::WindowlessWglContext(const Configuration& configuration, G
     }
     #endif
 
-    /* Revert back the old context and delete the temporary context. This isn't
-       expected to fail as the context was current right before. */
+    /* Revert back the old context. This isn't expected to fail as the context
+       was current right before. */
     CORRADE_INTERNAL_ASSERT_OUTPUT(wglMakeCurrent(currentDeviceContext, currentContext));
-    wglDeleteContext(temporaryContext);
 
     if(!context) {
         Error{} << "Platform::WindowlessWglContext: cannot create context:" << GetLastError();
-        wglDeleteContext(context);
-        ReleaseDC(window, deviceContext);
-        DestroyWindow(window);
         return;
     }
+    Containers::ScopeGuard deleteContext{context, wglDeleteContext};
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a creation failure would result in _context etc.
-       set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a creation failure
+       would result in _context etc. set to some dangling value. The temporary
+       context isn't used for anything anymore so it gets deleted by the
+       ScopeGuard automatically. */
     CORRADE_INTERNAL_ASSERT(!_window && !_deviceContext && !_context);
     _window = window;
     _deviceContext = deviceContext;
     _context = context;
+    destroyWindow.release();
+    releaseDeviceContext.release();
+    deleteContext.release();
 }
 
 WindowlessWglContext::WindowlessWglContext(WindowlessWglContext&& other) noexcept: _window{other._window}, _deviceContext{other._deviceContext}, _context{other._context} {
