@@ -28,6 +28,7 @@
 
 #include "AndroidApplication.h"
 
+#include <Corrade/Containers/ScopeGuard.h>
 #include <Corrade/Utility/AndroidLogStreamBuffer.h>
 #include <Corrade/Utility/Debug.h>
 #include <android_native_app_glue.h>
@@ -129,6 +130,7 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
                 << Implementation::eglErrorString(eglGetError());
         return false;
     }
+    Containers::ScopeGuard terminateDisplay{display, eglTerminate};
 
     /* Choose config */
     const EGLint configAttributes[] = {
@@ -147,7 +149,6 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
     if(!eglChooseConfig(display, configAttributes, &config, 1, &configCount)) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot choose EGL config:"
                 << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
         return false;
     }
 
@@ -158,14 +159,18 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
         configuration.size().isZero() ? 0 : configuration.size().x(),
         configuration.size().isZero() ? 0 : configuration.size().y(), format);
 
-    /* Create surface and context */
+    /* Create surface */
     const EGLSurface surface = eglCreateWindowSurface(display, config, _state->window, nullptr);
     if(!surface) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot create EGL window surface:"
                 << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
         return false;
     }
+    Containers::ScopeGuard destroySurface{[display, surface]{
+        eglDestroySurface(display, surface);
+    }};
+
+    /* Create context */
     const EGLint contextAttributes[] = {
         #ifdef MAGNUM_TARGET_GLES2
         EGL_CONTEXT_CLIENT_VERSION, 2,
@@ -180,30 +185,33 @@ bool AndroidApplication::tryCreate(const Configuration& configuration, const GLC
     if(!glContext) {
         Error{} << "Platform::AndroidApplication::tryCreate(): cannot create EGL context:"
                 << Implementation::eglErrorString(eglGetError());
-        eglDestroySurface(display, surface);
-        eglTerminate(display);
         return false;
     }
+    Containers::ScopeGuard destroyContext{[display, glContext]{
+        /* eglDestroyContext() doesn't actually destroy the context if it's
+           still current, it's only destroyed once eglMakeCurrent() makes some
+           other context current. Do that explicitly upfront. */
+        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        eglDestroyContext(display, glContext);
+    }};
 
     /* Make the context current */
     CORRADE_INTERNAL_ASSERT_OUTPUT(eglMakeCurrent(display, surface, surface, glContext));
 
-    /* Destroy everything also when the Magnum context creation fails */
-    if(!_context->tryCreate(glConfiguration)) {
-        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-        eglDestroyContext(display, glContext);
-        eglDestroySurface(display, surface);
-        eglTerminate(display);
+    /* Bail also when the Magnum context creation fails */
+    if(!_context->tryCreate(glConfiguration))
         return false;
-    }
 
-    /* Everything went well, save the variables to members. Done this way to
-       prevent accidents where a tryCreate() failure would result in _window
-       etc. set to some dangling value. */
+    /* Everything went well, save the variables to members and release the
+       guards. Done this way to prevent accidents where a tryCreate() failure
+       would result in _window etc. set to some dangling value. */
     CORRADE_INTERNAL_ASSERT(!_display && !_surface && !_glContext);
     _display = display;
     _surface = surface;
     _glContext = glContext;
+    terminateDisplay.release();
+    destroySurface.release();
+    destroyContext.release();
     return true;
 }
 
