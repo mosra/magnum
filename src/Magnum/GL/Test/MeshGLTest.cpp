@@ -65,6 +65,7 @@ struct MeshGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    void release();
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -757,6 +758,7 @@ MeshGLTest::MeshGLTest() {
     addTests({&MeshGLTest::construct,
               &MeshGLTest::constructMove,
 
+              &MeshGLTest::release,
               &MeshGLTest::wrap,
               &MeshGLTest::wrapCreateIfNotAlready,
 
@@ -1120,6 +1122,34 @@ void MeshGLTest::constructMove() {
 
     CORRADE_VERIFY(std::is_nothrow_move_constructible<Mesh>::value);
     CORRADE_VERIFY(std::is_nothrow_move_assignable<Mesh>::value);
+}
+
+void MeshGLTest::release() {
+    #ifndef MAGNUM_TARGET_GLES
+    if(!Context::current().isExtensionSupported<Extensions::ARB::vertex_array_object>())
+        CORRADE_SKIP(Extensions::ARB::vertex_array_object::string() << "is not supported.");
+    #elif defined(MAGNUM_TARGET_GLES2)
+    if(!Context::current().isExtensionSupported<Extensions::OES::vertex_array_object>())
+        CORRADE_SKIP(Extensions::OES::vertex_array_object::string() << "is not supported.");
+    #endif
+
+    /* Create an object */
+    Mesh a;
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    #ifndef MAGNUM_TARGET_GLES2
+    glDeleteVertexArrays(1, &id);
+    #else
+    glDeleteVertexArraysOES(1, &id);
+    #endif
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void MeshGLTest::wrap() {

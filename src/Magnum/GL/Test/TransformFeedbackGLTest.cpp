@@ -58,6 +58,7 @@ struct TransformFeedbackGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    void release();
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -134,6 +135,7 @@ TransformFeedbackGLTest::TransformFeedbackGLTest() {
     addTests({&TransformFeedbackGLTest::construct,
               &TransformFeedbackGLTest::constructMove,
 
+              &TransformFeedbackGLTest::release,
               &TransformFeedbackGLTest::wrap,
               &TransformFeedbackGLTest::wrapCreateIfNotAlready,
 
@@ -206,6 +208,27 @@ void TransformFeedbackGLTest::constructMove() {
 
     CORRADE_VERIFY(std::is_nothrow_move_constructible<TransformFeedback>::value);
     CORRADE_VERIFY(std::is_nothrow_move_assignable<TransformFeedback>::value);
+}
+
+void TransformFeedbackGLTest::release() {
+    #ifndef MAGNUM_TARGET_GLES
+    if(!Context::current().isExtensionSupported<Extensions::ARB::transform_feedback2>())
+        CORRADE_SKIP(Extensions::ARB::transform_feedback2::string() << "is not supported.");
+    #endif
+
+    /* Create an object */
+    TransformFeedback a;
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    glDeleteTransformFeedbacks(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void TransformFeedbackGLTest::wrap() {

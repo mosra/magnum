@@ -44,6 +44,7 @@ struct AbstractTextureGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    void release();
     /* wrap() tested in subclasses */
 
     /* label() tested in subclasses because these all have to provide overloads
@@ -68,6 +69,8 @@ struct AbstractTextureGLTest: OpenGLTester {
 AbstractTextureGLTest::AbstractTextureGLTest() {
     addTests({&AbstractTextureGLTest::construct,
               &AbstractTextureGLTest::constructMove,
+
+              &AbstractTextureGLTest::release,
 
               #ifndef MAGNUM_TARGET_GLES
               &AbstractTextureGLTest::imageQueryViewNullptr,
@@ -120,6 +123,22 @@ void AbstractTextureGLTest::constructMove() {
     CORRADE_VERIFY(cId > 0);
     CORRADE_COMPARE(b.id(), cId);
     CORRADE_COMPARE(c.id(), id);
+}
+
+void AbstractTextureGLTest::release() {
+    /* Create an object */
+    Texture2D a;
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_GLES

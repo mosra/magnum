@@ -50,6 +50,7 @@ struct ShaderGLTest: OpenGLTester {
     void constructNoVersion();
     void constructMove();
 
+    void release();
     void wrap();
 
     #ifndef MAGNUM_TARGET_WEBGL
@@ -95,6 +96,7 @@ ShaderGLTest::ShaderGLTest() {
               &ShaderGLTest::constructNoVersion,
               &ShaderGLTest::constructMove,
 
+              &ShaderGLTest::release,
               &ShaderGLTest::wrap,
 
               #ifndef MAGNUM_TARGET_WEBGL
@@ -199,6 +201,22 @@ void ShaderGLTest::constructMove() {
 
     CORRADE_VERIFY(std::is_nothrow_move_constructible<Shader>::value);
     CORRADE_VERIFY(std::is_nothrow_move_assignable<Shader>::value);
+}
+
+void ShaderGLTest::release() {
+    /* Create an object */
+    Shader a{Version::None, Shader::Type::Vertex};
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    glDeleteShader(id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void ShaderGLTest::wrap() {

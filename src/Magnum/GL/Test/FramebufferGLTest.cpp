@@ -75,6 +75,7 @@ struct FramebufferGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    void release();
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -324,6 +325,7 @@ FramebufferGLTest::FramebufferGLTest() {
     addTests({&FramebufferGLTest::construct,
               &FramebufferGLTest::constructMove,
 
+              &FramebufferGLTest::release,
               &FramebufferGLTest::wrap,
               &FramebufferGLTest::wrapCreateIfNotAlready,
 
@@ -525,6 +527,27 @@ void FramebufferGLTest::constructMove() {
 
     CORRADE_VERIFY(std::is_nothrow_move_constructible<Framebuffer>::value);
     CORRADE_VERIFY(std::is_nothrow_move_assignable<Framebuffer>::value);
+}
+
+void FramebufferGLTest::release() {
+    #ifndef MAGNUM_TARGET_GLES
+    if(!Context::current().isExtensionSupported<Extensions::ARB::framebuffer_object>())
+        CORRADE_SKIP(Extensions::ARB::framebuffer_object::string() << "is not supported.");
+    #endif
+
+    /* Create an object */
+    Framebuffer a{{{}, Vector2i{1}}};
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    glDeleteFramebuffers(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void FramebufferGLTest::wrap() {

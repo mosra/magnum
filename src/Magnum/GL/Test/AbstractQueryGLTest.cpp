@@ -39,6 +39,8 @@ struct AbstractQueryGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    void release();
+
     /* label() tested in subclasses because these all have to provide overloads
        to return correct type for method chaining and these overloads have to
        be deinlined to avoid including a StringView */
@@ -46,7 +48,9 @@ struct AbstractQueryGLTest: OpenGLTester {
 
 AbstractQueryGLTest::AbstractQueryGLTest() {
     addTests({&AbstractQueryGLTest::construct,
-              &AbstractQueryGLTest::constructMove});
+              &AbstractQueryGLTest::constructMove,
+
+              &AbstractQueryGLTest::release});
 }
 
 void AbstractQueryGLTest::construct() {
@@ -107,6 +111,36 @@ void AbstractQueryGLTest::constructMove() {
     CORRADE_COMPARE(c.id(), id);
 
     /* nothrow move constructibility tested in subclasses */
+}
+
+void AbstractQueryGLTest::release() {
+    #ifdef MAGNUM_TARGET_GLES2
+    if(!Context::current().isExtensionSupported<Extensions::EXT::occlusion_query_boolean>())
+        CORRADE_SKIP(Extensions::EXT::occlusion_query_boolean::string() << "is not supported.");
+    #endif
+
+    /* Create an object */
+    #ifndef MAGNUM_TARGET_GLES
+    SampleQuery a{SampleQuery::Target::SamplesPassed};
+    #else
+    SampleQuery a{SampleQuery::Target::AnySamplesPassed};
+    #endif
+    a.begin();
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    #ifndef MAGNUM_TARGET_GLES2
+    glDeleteQueries(1, &id);
+    #else
+    glDeleteQueriesEXT(1, &id);
+    #endif
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 }}}}

@@ -49,6 +49,7 @@ struct BufferGLTest: OpenGLTester {
     void constructFromData();
     void constructMove();
 
+    void release();
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -112,6 +113,7 @@ BufferGLTest::BufferGLTest() {
               &BufferGLTest::constructFromData,
               &BufferGLTest::constructMove,
 
+              &BufferGLTest::release,
               &BufferGLTest::wrap,
               &BufferGLTest::wrapCreateIfNotAlready,
 
@@ -228,6 +230,22 @@ void BufferGLTest::constructMove() {
 
     CORRADE_VERIFY(std::is_nothrow_move_constructible<Buffer>::value);
     CORRADE_VERIFY(std::is_nothrow_move_assignable<Buffer>::value);
+}
+
+void BufferGLTest::release() {
+    /* Create an object */
+    Buffer a;
+
+    /* Release should reset the internal ID */
+    GLuint id = a.id();
+    CORRADE_VERIFY(a.id() != 0);
+    CORRADE_COMPARE(a.release(), id);
+    CORRADE_COMPARE(a.id(), 0);
+
+    /* Delete the now-released object to avoid a leak */
+    glDeleteBuffers(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void BufferGLTest::wrap() {
