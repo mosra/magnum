@@ -40,6 +40,8 @@ struct AbstractQueryGLTest: OpenGLTester {
     void constructMove();
 
     void release();
+    /* Unlike with other objects, queries cannot be bound so there's no binding
+       reset to test in the state tracker */
 
     /* label() tested in subclasses because these all have to provide overloads
        to return correct type for method chaining and these overloads have to

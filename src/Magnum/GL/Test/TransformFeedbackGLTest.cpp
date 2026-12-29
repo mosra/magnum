@@ -61,6 +61,7 @@ struct TransformFeedbackGLTest: OpenGLTester {
     void release();
     void wrap();
     void wrapCreateIfNotAlready();
+    void resetStateTrackerOnDeletion();
 
     #ifndef MAGNUM_TARGET_WEBGL
     void label();
@@ -76,6 +77,14 @@ struct TransformFeedbackGLTest: OpenGLTester {
 
     void draw();
     #endif
+};
+
+const struct {
+    const char* name;
+    bool release;
+} ResetStateTrackerOnDeletionData[]{
+    {"destruct", false},
+    {"release", true}
 };
 
 #ifndef MAGNUM_TARGET_GLES
@@ -137,8 +146,12 @@ TransformFeedbackGLTest::TransformFeedbackGLTest() {
 
               &TransformFeedbackGLTest::release,
               &TransformFeedbackGLTest::wrap,
-              &TransformFeedbackGLTest::wrapCreateIfNotAlready,
+              &TransformFeedbackGLTest::wrapCreateIfNotAlready});
 
+    addInstancedTests({&TransformFeedbackGLTest::resetStateTrackerOnDeletion},
+        Containers::arraySize(ResetStateTrackerOnDeletionData));
+
+    addTests({
               #ifndef MAGNUM_TARGET_WEBGL
               &TransformFeedbackGLTest::label,
               #endif
@@ -283,6 +296,61 @@ void TransformFeedbackGLTest::wrapCreateIfNotAlready() {
     #else
     CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
     #endif
+}
+
+void TransformFeedbackGLTest::resetStateTrackerOnDeletion() {
+    auto&& data = ResetStateTrackerOnDeletionData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(!Context::current().isExtensionSupported<Extensions::ARB::transform_feedback2>())
+        CORRADE_SKIP(Extensions::ARB::transform_feedback2::string() << "is not supported.");
+    #endif
+
+    Buffer buffer{Buffer::TargetHint::TransformFeedback, {nullptr, 2*sizeof(Vector2)}};
+
+    /* Create an object and call a function on it to bind it, unless DSA is
+       used */
+    TransformFeedback a;
+    a.attachBuffer(0, buffer);
+
+    /* Either destruct or release() and delete the object without the state
+       tracker knowing */
+    GLuint id = a.id();
+    if(data.release) {
+        CORRADE_COMPARE(a.release(), id);
+        glDeleteTransformFeedbacks(1, &id);
+    } else {
+        a = TransformFeedback{NoCreate};
+    }
+
+    /* This should reset the binding */
+    GLint binding;
+    glGetIntegerv(GL_TRANSFORM_FEEDBACK_BINDING, &binding);
+    CORRADE_COMPARE(binding, 0);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::direct_state_access>())
+        CORRADE_SKIP(Extensions::ARB::direct_state_access::string() << "is supported, can't test.");
+    #endif
+
+    /* This should ideally reuse the same ID */
+    TransformFeedback b;
+    if(b.id() != id)
+        CORRADE_SKIP("Object IDs aren't reused upon deletion (" << Debug::nospace << id << "vs" << b.id() << Debug::nospace << "), can't test.");
+
+    /* Calling a setter without DSA should now rebind the same ID even though
+       the same ID was known to the state tracker before. However, the original
+       EXT_transform_feedback extension doesn't have a concept of transform
+       feedback objects, so attaching a transform feedback buffer even without
+       any object bound is legal so this *doesn't* cause a GL error. */
+    b.attachBuffer(0, buffer);
+    MAGNUM_VERIFY_NO_GL_ERROR();
+
+    /* Because the above will not result in an error, verify that the ID was
+       actually bound */
+    glGetIntegerv(GL_TRANSFORM_FEEDBACK_BINDING, &binding);
+    CORRADE_COMPARE(binding, id);
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

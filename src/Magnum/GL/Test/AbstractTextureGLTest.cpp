@@ -30,6 +30,9 @@
 #include "Magnum/ImageView.h"
 #include "Magnum/GL/Context.h"
 #include "Magnum/GL/Extensions.h"
+#if !defined(MAGNUM_TARGET_GLES2) && !defined(MAGNUM_TARGET_WEBGL)
+#include "Magnum/GL/ImageFormat.h"
+#endif
 #include "Magnum/GL/PixelFormat.h"
 #include "Magnum/GL/Texture.h"
 #include "Magnum/GL/TextureFormat.h"
@@ -46,6 +49,7 @@ struct AbstractTextureGLTest: OpenGLTester {
 
     void release();
     /* wrap() tested in subclasses */
+    void resetStateTrackerOnDeletion();
 
     /* label() tested in subclasses because these all have to provide overloads
        to return correct type for method chaining and these overloads have to
@@ -66,14 +70,25 @@ struct AbstractTextureGLTest: OpenGLTester {
     #endif
 };
 
+const struct {
+    const char* name;
+    bool release;
+} ResetStateTrackerOnDeletionData[]{
+    {"destruct", false},
+    {"release", true}
+};
+
 AbstractTextureGLTest::AbstractTextureGLTest() {
     addTests({&AbstractTextureGLTest::construct,
               &AbstractTextureGLTest::constructMove,
 
-              &AbstractTextureGLTest::release,
+              &AbstractTextureGLTest::release});
 
-              #ifndef MAGNUM_TARGET_GLES
-              &AbstractTextureGLTest::imageQueryViewNullptr,
+    addInstancedTests({&AbstractTextureGLTest::resetStateTrackerOnDeletion},
+        Containers::arraySize(ResetStateTrackerOnDeletionData));
+
+    #ifndef MAGNUM_TARGET_GLES
+    addTests({&AbstractTextureGLTest::imageQueryViewNullptr,
               &AbstractTextureGLTest::imageQueryViewBadSize,
               &AbstractTextureGLTest::subImageQueryViewNullptr,
               &AbstractTextureGLTest::subImageQueryViewBadSize,
@@ -83,9 +98,8 @@ AbstractTextureGLTest::AbstractTextureGLTest() {
               &AbstractTextureGLTest::compressedImageQueryViewBadFormat,
               &AbstractTextureGLTest::compressedSubImageQueryViewNullptr,
               &AbstractTextureGLTest::compressedSubImageQueryViewBadSize,
-              &AbstractTextureGLTest::compressedSubImageQueryViewBadFormat,
-              #endif
-              });
+              &AbstractTextureGLTest::compressedSubImageQueryViewBadFormat});
+    #endif
 }
 
 void AbstractTextureGLTest::construct() {
@@ -139,6 +153,94 @@ void AbstractTextureGLTest::release() {
     glDeleteTextures(1, &id);
 
     MAGNUM_VERIFY_NO_GL_ERROR();
+}
+
+void AbstractTextureGLTest::resetStateTrackerOnDeletion() {
+    auto&& data = ResetStateTrackerOnDeletionData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    /* Create an object and call a function on it to bind it, unless DSA is
+       used */
+    Texture2D a;
+    a.setMinificationFilter(SamplerFilter::Nearest);
+
+    /* Image binding is also tracked, bind there as well */
+    #if !defined(MAGNUM_TARGET_GLES2) && !defined(MAGNUM_TARGET_WEBGL)
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::shader_image_load_store>())
+    #else
+    if(Context::current().isVersionSupported(Version::GLES310))
+    #endif
+    {
+        a.setStorage(1, TextureFormat::RGBA8, {1, 1})
+         .bindImage(2, 0, ImageAccess::ReadWrite, ImageFormat::RGBA8);
+    }
+    #endif
+
+    /* Either destruct or release() and delete the object without the state
+       tracker knowing */
+    GLuint id = a.id();
+    if(data.release) {
+        CORRADE_COMPARE(a.release(), id);
+        glDeleteTextures(1, &id);
+    } else {
+        a = Texture2D{NoCreate};
+    }
+
+    /* This should reset the binding in the currently active texture unit */
+    GLint binding;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
+    CORRADE_COMPARE(binding, 0);
+
+    /* And the image binding as well */
+    #if !defined(MAGNUM_TARGET_GLES2) && !defined(MAGNUM_TARGET_WEBGL)
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::shader_image_load_store>())
+    #else
+    if(Context::current().isVersionSupported(Version::GLES310))
+    #endif
+    {
+        glGetIntegeri_v(GL_IMAGE_BINDING_NAME, 2, &binding);
+        CORRADE_COMPARE(binding, 0);
+    }
+    #endif
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::direct_state_access>())
+        CORRADE_SKIP(Extensions::ARB::direct_state_access::string() << "is supported, can't test.");
+    #endif
+
+    /* This should ideally reuse the same ID */
+    Texture2D b;
+    if(b.id() != id)
+        CORRADE_SKIP("Object IDs aren't reused upon deletion (" << Debug::nospace << id << "vs" << b.id() << Debug::nospace << "), can't test.");
+
+    /* Calling a setter without DSA should now rebind the same ID even though
+       the same ID was known to the state tracker before. If not, the following
+       line may cause a GL error on certain implementations as it's attempting
+       to do this without any object being bound. */
+    b.setMinificationFilter(SamplerFilter::Nearest);
+    MAGNUM_VERIFY_NO_GL_ERROR();
+
+    /* Because the above may not result in an error, verify that the ID was
+       actually bound */
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
+    CORRADE_COMPARE(binding, id);
+
+    /* And check that the image gets rebound as well */
+    #if !defined(MAGNUM_TARGET_GLES2) && !defined(MAGNUM_TARGET_WEBGL)
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::shader_image_load_store>())
+    #else
+    if(Context::current().isVersionSupported(Version::GLES310))
+    #endif
+    {
+        b.setStorage(1, TextureFormat::RGBA8, {1, 1})
+         .bindImage(2, 0, ImageAccess::ReadWrite, ImageFormat::RGBA8);
+        glGetIntegeri_v(GL_IMAGE_BINDING_NAME, 2, &binding);
+        CORRADE_COMPARE(binding, id);
+    }
+    #endif
 }
 
 #ifndef MAGNUM_TARGET_GLES

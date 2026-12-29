@@ -52,6 +52,7 @@ struct BufferGLTest: OpenGLTester {
     void release();
     void wrap();
     void wrapCreateIfNotAlready();
+    void resetStateTrackerOnDeletion();
 
     void targetHint();
 
@@ -85,6 +86,14 @@ struct BufferGLTest: OpenGLTester {
     void invalidate();
 };
 
+const struct {
+    const char* name;
+    bool release;
+} ResetStateTrackerOnDeletionData[]{
+    {"destruct", false},
+    {"release", true}
+};
+
 #ifndef MAGNUM_TARGET_GLES2
 const struct {
     const char* name;
@@ -115,9 +124,12 @@ BufferGLTest::BufferGLTest() {
 
               &BufferGLTest::release,
               &BufferGLTest::wrap,
-              &BufferGLTest::wrapCreateIfNotAlready,
+              &BufferGLTest::wrapCreateIfNotAlready});
 
-              &BufferGLTest::targetHint,
+    addInstancedTests({&BufferGLTest::resetStateTrackerOnDeletion},
+        Containers::arraySize(ResetStateTrackerOnDeletionData));
+
+    addTests({&BufferGLTest::targetHint,
 
               #ifndef MAGNUM_TARGET_WEBGL
               &BufferGLTest::label,
@@ -288,6 +300,49 @@ void BufferGLTest::wrapCreateIfNotAlready() {
     CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
     #endif
 }
+
+void BufferGLTest::resetStateTrackerOnDeletion() {
+    auto&& data = ResetStateTrackerOnDeletionData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    /* Create an object and call a function on it to bind it, unless DSA is
+       used */
+    Buffer a;
+    a.setData("hello");
+
+    /* Either destruct or release() and delete the object without the state
+       tracker knowing */
+    GLuint id = a.id();
+    if(data.release) {
+        CORRADE_COMPARE(a.release(), id);
+        glDeleteBuffers(1, &id);
+    } else {
+        a = Buffer{NoCreate};
+    }
+
+    /* This should reset the binding */
+    GLint binding;
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &binding);
+    CORRADE_COMPARE(binding, 0);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::direct_state_access>())
+        CORRADE_SKIP(Extensions::ARB::direct_state_access::string() << "is supported, can't test.");
+    #endif
+
+    /* This should ideally reuse the same ID */
+    Buffer b;
+    if(b.id() != id)
+        CORRADE_SKIP("Object IDs aren't reused upon deletion (" << Debug::nospace << id << "vs" << b.id() << Debug::nospace << "), can't test.");
+
+    /* Calling a setter without DSA should now rebind the same ID even though
+       the same ID was known to the state tracker before. If not, the following
+       line will cause a GL error as it's attempting to do this without any
+       object being bound. */
+    b.setData("hello");
+    MAGNUM_VERIFY_NO_GL_ERROR();
+}
+
 void BufferGLTest::targetHint() {
     Buffer buffer;
     CORRADE_COMPARE(buffer.targetHint(), Buffer::TargetHint::Array);

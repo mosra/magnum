@@ -52,6 +52,8 @@ struct ShaderGLTest: OpenGLTester {
 
     void release();
     void wrap();
+    /* Unlike with other objects, shaders cannot be bound so there's no binding
+       reset to test in the state tracker */
 
     #ifndef MAGNUM_TARGET_WEBGL
     void label();

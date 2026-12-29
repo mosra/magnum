@@ -78,6 +78,7 @@ struct FramebufferGLTest: OpenGLTester {
     void release();
     void wrap();
     void wrapCreateIfNotAlready();
+    void resetStateTrackerOnDeletion();
 
     #ifndef MAGNUM_TARGET_WEBGL
     void label();
@@ -209,6 +210,14 @@ struct FramebufferGLTest: OpenGLTester {
     #endif
 };
 
+const struct {
+    const char* name;
+    bool release;
+} ResetStateTrackerOnDeletionData[]{
+    {"destruct", false},
+    {"release", true}
+};
+
 #if !defined(MAGNUM_TARGET_GLES2) || !defined(MAGNUM_TARGET_WEBGL)
 enum class AttachmentType {
     Renderbuffer,
@@ -327,8 +336,12 @@ FramebufferGLTest::FramebufferGLTest() {
 
               &FramebufferGLTest::release,
               &FramebufferGLTest::wrap,
-              &FramebufferGLTest::wrapCreateIfNotAlready,
+              &FramebufferGLTest::wrapCreateIfNotAlready});
 
+    addInstancedTests({&FramebufferGLTest::resetStateTrackerOnDeletion},
+        Containers::arraySize(ResetStateTrackerOnDeletionData));
+
+    addTests({
               #ifndef MAGNUM_TARGET_WEBGL
               &FramebufferGLTest::label,
               #endif
@@ -599,6 +612,77 @@ void FramebufferGLTest::wrapCreateIfNotAlready() {
     #else
     CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
     #endif
+}
+
+void FramebufferGLTest::resetStateTrackerOnDeletion() {
+    auto&& data = ResetStateTrackerOnDeletionData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(!Context::current().isExtensionSupported<Extensions::ARB::framebuffer_object>())
+        CORRADE_SKIP(Extensions::ARB::framebuffer_object::string() << "is not supported.");
+    #endif
+
+    Renderbuffer renderbuffer;
+    renderbuffer.setStorage(RenderbufferFormat::RGBA4, Vector2i{1});
+
+    /* Create an object and call a function on it to bind it, unless DSA is
+       used */
+    Framebuffer a{{{}, Vector2i{1}}};
+    a.attachRenderbuffer(Framebuffer::ColorAttachment{0}, renderbuffer);
+
+    /* Either destruct or release() and delete the object without the state
+       tracker knowing */
+    GLuint id = a.id();
+    if(data.release) {
+        CORRADE_COMPARE(a.release(), id);
+        glDeleteFramebuffers(1, &id);
+    } else {
+        a = Framebuffer{NoCreate};
+    }
+
+    /* This should reset the binding. Depending on extensions and workarounds
+       the framebuffer might be bound as either draw or read, test both. */
+    GLint binding;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &binding);
+    CORRADE_COMPARE(binding, 0);
+    #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
+    #ifdef MAGNUM_TARGET_GLES2
+    if(Context::current().isExtensionSupported<Extensions::ANGLE::framebuffer_blit>() ||
+       Context::current().isExtensionSupported<Extensions::APPLE::framebuffer_multisample>() ||
+       Context::current().isExtensionSupported<Extensions::NV::framebuffer_blit>() ||
+       Context::current().isExtensionSupported<Extensions::NV::framebuffer_multisample>())
+    #endif
+    {
+        /* These constants are aliased so it's enough to test just the read
+           binding in addition */
+        #ifndef MAGNUM_TARGET_GLES2
+        CORRADE_COMPARE(GL_DRAW_FRAMEBUFFER_BINDING, GL_FRAMEBUFFER_BINDING);
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &binding);
+        #else
+        CORRADE_COMPARE(GL_DRAW_FRAMEBUFFER_BINDING_APPLE, GL_FRAMEBUFFER_BINDING);
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING_APPLE, &binding);
+        #endif
+        CORRADE_COMPARE(binding, 0);
+    }
+    #endif
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::direct_state_access>())
+        CORRADE_SKIP(Extensions::ARB::direct_state_access::string() << "is supported, can't test.");
+    #endif
+
+    /* This should ideally reuse the same ID */
+    Framebuffer b{{{}, Vector2i{1}}};
+    if(b.id() != id)
+        CORRADE_SKIP("Object IDs aren't reused upon deletion (" << Debug::nospace << id << "vs" << b.id() << Debug::nospace << "), can't test.");
+
+    /* Calling a setter without DSA should now rebind the same ID even though
+       the same ID was known to the state tracker before. If not, the following
+       line will cause a GL error as it's attempting to do this without any
+       object being bound. */
+    b.attachRenderbuffer(Framebuffer::ColorAttachment{0}, renderbuffer);
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

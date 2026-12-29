@@ -68,6 +68,7 @@ struct MeshGLTest: OpenGLTester {
     void release();
     void wrap();
     void wrapCreateIfNotAlready();
+    void resetStateTrackerOnDeletion();
 
     void destructMovedOutInstance();
 
@@ -256,6 +257,14 @@ struct MeshGLTest: OpenGLTester {
     void multiDrawIndirectCountIndexed();
     void multiDrawIndirectCountIndexedSparseBuffer();
     #endif
+};
+
+const struct {
+    const char* name;
+    bool release;
+} ResetStateTrackerOnDeletionData[]{
+    {"destruct", false},
+    {"release", true}
 };
 
 const struct {
@@ -760,9 +769,12 @@ MeshGLTest::MeshGLTest() {
 
               &MeshGLTest::release,
               &MeshGLTest::wrap,
-              &MeshGLTest::wrapCreateIfNotAlready,
+              &MeshGLTest::wrapCreateIfNotAlready});
 
-              &MeshGLTest::destructMovedOutInstance,
+    addInstancedTests({&MeshGLTest::resetStateTrackerOnDeletion},
+        Containers::arraySize(ResetStateTrackerOnDeletionData));
+
+    addTests({&MeshGLTest::destructMovedOutInstance,
 
               &MeshGLTest::primitive<GL::MeshPrimitive>,
               &MeshGLTest::primitive<Magnum::MeshPrimitive>,
@@ -1221,6 +1233,83 @@ void MeshGLTest::wrapCreateIfNotAlready() {
     #else
     CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
     #endif
+}
+
+void MeshGLTest::resetStateTrackerOnDeletion() {
+    auto&& data = ResetStateTrackerOnDeletionData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(!Context::current().isExtensionSupported<Extensions::ARB::vertex_array_object>())
+        CORRADE_SKIP(Extensions::ARB::vertex_array_object::string() << "is not supported.");
+    #elif defined(MAGNUM_TARGET_GLES2)
+    if(!Context::current().isExtensionSupported<Extensions::OES::vertex_array_object>())
+        CORRADE_SKIP(Extensions::OES::vertex_array_object::string() << "is not supported.");
+    #endif
+
+    Buffer indices{Buffer::TargetHint::ElementArray, {0u}};
+    Buffer indices2{Buffer::TargetHint::ElementArray, {0u}};
+
+    /* Create an object and call a function on it to bind it, unless DSA is
+       used */
+    Mesh a;
+    a.setIndexBuffer(indices, 0, MeshIndexType::UnsignedInt);
+
+    /* Either destruct or release() and delete the object without the state
+       tracker knowing */
+    GLuint id = a.id();
+    if(data.release) {
+        CORRADE_COMPARE(a.release(), id);
+        #ifndef MAGNUM_TARGET_GLES2
+        glDeleteVertexArrays(1, &id);
+        #else
+        glDeleteVertexArraysOES(1, &id);
+        #endif
+    } else {
+        a = Mesh{NoCreate};
+    }
+
+    /* This should reset the binding */
+    GLint binding;
+    glGetIntegerv(
+        #ifndef MAGNUM_TARGET_GLES2
+        GL_VERTEX_ARRAY_BINDING
+        #else
+        GL_VERTEX_ARRAY_BINDING_OES
+        #endif
+        , &binding);
+    CORRADE_COMPARE(binding, 0);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::direct_state_access>())
+        CORRADE_SKIP(Extensions::ARB::direct_state_access::string() << "is supported, can't test.");
+    #endif
+
+    /* This should ideally reuse the same ID */
+    Mesh b;
+    if(b.id() != id)
+        CORRADE_SKIP("Object IDs aren't reused upon deletion (" << Debug::nospace << id << "vs" << b.id() << Debug::nospace << "), can't test.");
+
+    /* Calling a setter without DSA should now rebind the same ID even though
+       the same ID was known to the state tracker before. If not, the following
+       line will bind the buffer to the default VAO 0, which may be considered
+       a GL error by certain implementations, but not all. Using a different
+       buffer than above to trigger rebinding the index buffer as well,
+       otherwise worst case neither the VAO nor the buffer gets bound as both
+       are treated as already bound by the state tracker. */
+    b.setIndexBuffer(indices2, 0, MeshIndexType::UnsignedInt);
+    MAGNUM_VERIFY_NO_GL_ERROR();
+
+    /* Because the above may not result in an error, verify that the ID was
+       actually bound */
+    glGetIntegerv(
+        #ifndef MAGNUM_TARGET_GLES2
+        GL_VERTEX_ARRAY_BINDING
+        #else
+        GL_VERTEX_ARRAY_BINDING_OES
+        #endif
+        , &binding);
+    CORRADE_COMPARE(binding, id);
 }
 
 void MeshGLTest::destructMovedOutInstance() {

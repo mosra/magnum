@@ -48,6 +48,7 @@ struct RenderbufferGLTest: OpenGLTester {
     void release();
     void wrap();
     void wrapCreateIfNotAlready();
+    void resetStateTrackerOnDeletion();
 
     #ifndef MAGNUM_TARGET_WEBGL
     void label();
@@ -59,14 +60,26 @@ struct RenderbufferGLTest: OpenGLTester {
     #endif
 };
 
+const struct {
+    const char* name;
+    bool release;
+} ResetStateTrackerOnDeletionData[]{
+    {"destruct", false},
+    {"release", true}
+};
+
 RenderbufferGLTest::RenderbufferGLTest() {
     addTests({&RenderbufferGLTest::construct,
               &RenderbufferGLTest::constructMove,
 
               &RenderbufferGLTest::release,
               &RenderbufferGLTest::wrap,
-              &RenderbufferGLTest::wrapCreateIfNotAlready,
+              &RenderbufferGLTest::wrapCreateIfNotAlready});
 
+    addInstancedTests({&RenderbufferGLTest::resetStateTrackerOnDeletion},
+        Containers::arraySize(ResetStateTrackerOnDeletionData));
+
+    addTests({
               #ifndef MAGNUM_TARGET_WEBGL
               &RenderbufferGLTest::label,
               #endif
@@ -198,6 +211,48 @@ void RenderbufferGLTest::wrapCreateIfNotAlready() {
     #else
     CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
     #endif
+}
+
+void RenderbufferGLTest::resetStateTrackerOnDeletion() {
+    auto&& data = ResetStateTrackerOnDeletionData[testCaseInstanceId()];
+    setTestCaseDescription(data.name);
+
+    /* Create an object and call a function on it to bind it, unless DSA is
+       used */
+    Renderbuffer a;
+    a.setStorage(RenderbufferFormat::RGBA4, Vector2i{1});
+
+    /* Either destruct or release() and delete the object without the state
+       tracker knowing */
+    GLuint id = a.id();
+    if(data.release) {
+        CORRADE_COMPARE(a.release(), id);
+        glDeleteRenderbuffers(1, &id);
+    } else {
+        a = Renderbuffer{};
+    }
+
+    /* This should reset the binding */
+    GLint binding;
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &binding);
+    CORRADE_COMPARE(binding, 0);
+
+    #ifndef MAGNUM_TARGET_GLES
+    if(Context::current().isExtensionSupported<Extensions::ARB::direct_state_access>())
+        CORRADE_SKIP(Extensions::ARB::direct_state_access::string() << "is supported, can't test.");
+    #endif
+
+    /* This should ideally reuse the same ID */
+    Renderbuffer b;
+    if(b.id() != id)
+        CORRADE_SKIP("Object IDs aren't reused upon deletion (" << Debug::nospace << id << "vs" << b.id() << Debug::nospace << "), can't test.");
+
+    /* Calling a setter without DSA should now rebind the same ID even though
+       the same ID was known to the state tracker before. If not, the following
+       line will cause a GL error as it's attempting to do this without any
+       object being bound. */
+    b.setStorage(RenderbufferFormat::RGBA4, Vector2i{1});
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL
