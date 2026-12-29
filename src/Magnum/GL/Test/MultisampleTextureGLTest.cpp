@@ -231,13 +231,9 @@ void MultisampleTextureGLTest::wrapCreateIfNotAlready2D() {
     MultisampleTexture2D wrapped = MultisampleTexture2D::wrap(texture.id());
     CORRADE_COMPARE(wrapped.flags(), ObjectFlags{});
 
-    #ifndef MAGNUM_TARGET_WEBGL
     wrapped.label();
     MAGNUM_VERIFY_NO_GL_ERROR();
     CORRADE_COMPARE(wrapped.flags(), ObjectFlag::Created);
-    #else
-    CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
-    #endif
 }
 
 void MultisampleTextureGLTest::wrapCreateIfNotAlready2DArray() {
@@ -263,13 +259,9 @@ void MultisampleTextureGLTest::wrapCreateIfNotAlready2DArray() {
     MultisampleTexture2DArray wrapped = MultisampleTexture2DArray::wrap(texture.id());
     CORRADE_COMPARE(wrapped.flags(), ObjectFlags{});
 
-    #ifndef MAGNUM_TARGET_WEBGL
     wrapped.label();
     MAGNUM_VERIFY_NO_GL_ERROR();
     CORRADE_COMPARE(wrapped.flags(), ObjectFlag::Created);
-    #else
-    CORRADE_SKIP("No API that would call createIfNotAlready() on WebGL, can't test.");
-    #endif
 }
 
 void MultisampleTextureGLTest::label2D() {
