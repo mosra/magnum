@@ -52,6 +52,7 @@ struct CubeMapTextureArrayGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -273,6 +274,7 @@ CubeMapTextureArrayGLTest::CubeMapTextureArrayGLTest() {
 
         &CubeMapTextureArrayGLTest::construct,
         &CubeMapTextureArrayGLTest::constructMove,
+
         &CubeMapTextureArrayGLTest::wrap,
         &CubeMapTextureArrayGLTest::wrapCreateIfNotAlready,
 
@@ -413,6 +415,8 @@ void CubeMapTextureArrayGLTest::wrap() {
     /* ...so we can wrap it again */
     CubeMapTextureArray::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void CubeMapTextureArrayGLTest::wrapCreateIfNotAlready() {

@@ -45,6 +45,7 @@ struct PipelineStatisticsQueryGLTest: OpenGLTester {
     explicit PipelineStatisticsQueryGLTest();
 
     void constructMove();
+
     void wrap();
 
     void label();
@@ -54,6 +55,7 @@ struct PipelineStatisticsQueryGLTest: OpenGLTester {
 
 PipelineStatisticsQueryGLTest::PipelineStatisticsQueryGLTest() {
     addTests({&PipelineStatisticsQueryGLTest::constructMove,
+
               &PipelineStatisticsQueryGLTest::wrap,
 
               &PipelineStatisticsQueryGLTest::label,
@@ -88,6 +90,8 @@ void PipelineStatisticsQueryGLTest::wrap() {
     /* ...so we can wrap it again */
     PipelineStatisticsQuery::wrap(id, PipelineStatisticsQuery::Target::ClippingInputPrimitives);
     glDeleteQueries(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void PipelineStatisticsQueryGLTest::label() {

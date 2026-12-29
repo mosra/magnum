@@ -44,6 +44,7 @@ struct RenderbufferGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -60,6 +61,7 @@ struct RenderbufferGLTest: OpenGLTester {
 RenderbufferGLTest::RenderbufferGLTest() {
     addTests({&RenderbufferGLTest::construct,
               &RenderbufferGLTest::constructMove,
+
               &RenderbufferGLTest::wrap,
               &RenderbufferGLTest::wrapCreateIfNotAlready,
 
@@ -146,6 +148,8 @@ void RenderbufferGLTest::wrap() {
     /* ...so we can wrap it again */
     Renderbuffer::wrap(id);
     glDeleteRenderbuffers(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void RenderbufferGLTest::wrapCreateIfNotAlready() {

@@ -64,6 +64,7 @@ struct MeshGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -755,6 +756,7 @@ using namespace Math::Literals;
 MeshGLTest::MeshGLTest() {
     addTests({&MeshGLTest::construct,
               &MeshGLTest::constructMove,
+
               &MeshGLTest::wrap,
               &MeshGLTest::wrapCreateIfNotAlready,
 
@@ -1149,6 +1151,8 @@ void MeshGLTest::wrap() {
     #else
     glDeleteVertexArraysOES(1, &id);
     #endif
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void MeshGLTest::wrapCreateIfNotAlready() {

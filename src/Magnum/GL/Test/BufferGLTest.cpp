@@ -48,6 +48,7 @@ struct BufferGLTest: OpenGLTester {
     void construct();
     void constructFromData();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -110,6 +111,7 @@ BufferGLTest::BufferGLTest() {
     addTests({&BufferGLTest::construct,
               &BufferGLTest::constructFromData,
               &BufferGLTest::constructMove,
+
               &BufferGLTest::wrap,
               &BufferGLTest::wrapCreateIfNotAlready,
 
@@ -241,6 +243,8 @@ void BufferGLTest::wrap() {
     /* ...so we can wrap it again */
     Buffer::wrap(id);
     glDeleteBuffers(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void BufferGLTest::wrapCreateIfNotAlready() {

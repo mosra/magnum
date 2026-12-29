@@ -48,6 +48,7 @@ struct BufferTextureGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -75,6 +76,7 @@ struct BufferTextureGLTest: OpenGLTester {
 BufferTextureGLTest::BufferTextureGLTest() {
     addTests({&BufferTextureGLTest::construct,
               &BufferTextureGLTest::constructMove,
+
               &BufferTextureGLTest::wrap,
               &BufferTextureGLTest::wrapCreateIfNotAlready,
 
@@ -151,6 +153,8 @@ void BufferTextureGLTest::wrap() {
     /* ...so we can wrap it again */
     BufferTexture::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void BufferTextureGLTest::wrapCreateIfNotAlready() {

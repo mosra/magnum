@@ -899,6 +899,8 @@ void TextureGLTest::wrap1D() {
     /* ...so we can wrap it again */
     Texture1D::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 #endif
 
@@ -915,6 +917,8 @@ void TextureGLTest::wrap2D() {
     /* ...so we can wrap it again */
     Texture2D::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #if !(defined(MAGNUM_TARGET_GLES2) && defined(MAGNUM_TARGET_WEBGL))
@@ -936,6 +940,8 @@ void TextureGLTest::wrap3D() {
     /* ...so we can wrap it again */
     Texture3D::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 #endif
 

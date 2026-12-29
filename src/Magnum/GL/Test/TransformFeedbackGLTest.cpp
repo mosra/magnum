@@ -57,6 +57,7 @@ struct TransformFeedbackGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -132,6 +133,7 @@ const struct {
 TransformFeedbackGLTest::TransformFeedbackGLTest() {
     addTests({&TransformFeedbackGLTest::construct,
               &TransformFeedbackGLTest::constructMove,
+
               &TransformFeedbackGLTest::wrap,
               &TransformFeedbackGLTest::wrapCreateIfNotAlready,
 
@@ -224,6 +226,8 @@ void TransformFeedbackGLTest::wrap() {
     /* ...so we can wrap it again */
     TransformFeedback::wrap(id);
     glDeleteTransformFeedbacks(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void TransformFeedbackGLTest::wrapCreateIfNotAlready() {

@@ -49,6 +49,7 @@ struct ShaderGLTest: OpenGLTester {
     void construct();
     void constructNoVersion();
     void constructMove();
+
     void wrap();
 
     #ifndef MAGNUM_TARGET_WEBGL
@@ -93,6 +94,7 @@ ShaderGLTest::ShaderGLTest() {
     addTests({&ShaderGLTest::construct,
               &ShaderGLTest::constructNoVersion,
               &ShaderGLTest::constructMove,
+
               &ShaderGLTest::wrap,
 
               #ifndef MAGNUM_TARGET_WEBGL
@@ -211,6 +213,8 @@ void ShaderGLTest::wrap() {
     /* ...so we can wrap it again */
     Shader::wrap(Shader::Type::Fragment, id);
     glDeleteShader(id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

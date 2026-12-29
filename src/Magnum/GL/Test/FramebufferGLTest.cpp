@@ -74,6 +74,7 @@ struct FramebufferGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -322,6 +323,7 @@ constexpr struct {
 FramebufferGLTest::FramebufferGLTest() {
     addTests({&FramebufferGLTest::construct,
               &FramebufferGLTest::constructMove,
+
               &FramebufferGLTest::wrap,
               &FramebufferGLTest::wrapCreateIfNotAlready,
 
@@ -543,6 +545,8 @@ void FramebufferGLTest::wrap() {
     /* ...so we can wrap it again */
     Framebuffer::wrap(id, {});
     glDeleteFramebuffers(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void FramebufferGLTest::wrapCreateIfNotAlready() {

@@ -50,6 +50,7 @@ struct SampleQueryGLTest: OpenGLTester {
     explicit SampleQueryGLTest();
 
     void constructMove();
+
     void wrap();
 
     #ifndef MAGNUM_TARGET_WEBGL
@@ -64,6 +65,7 @@ struct SampleQueryGLTest: OpenGLTester {
 
 SampleQueryGLTest::SampleQueryGLTest() {
     addTests({&SampleQueryGLTest::constructMove,
+
               &SampleQueryGLTest::wrap,
 
               #ifndef MAGNUM_TARGET_WEBGL
@@ -116,6 +118,8 @@ void SampleQueryGLTest::wrap() {
     #else
     glDeleteQueriesEXT(1, &id);
     #endif
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

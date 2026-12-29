@@ -552,6 +552,8 @@ void TextureArrayGLTest::wrap1D() {
     /* ...so we can wrap it again */
     Texture1DArray::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 #endif
 
@@ -573,6 +575,8 @@ void TextureArrayGLTest::wrap2D() {
     /* ...so we can wrap it again */
     Texture2DArray::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_GLES

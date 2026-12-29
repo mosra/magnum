@@ -44,6 +44,8 @@ struct AbstractTextureGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    /* wrap() tested in subclasses */
+
     /* label() tested in subclasses because these all have to provide overloads
        to return correct type for method chaining and these overloads have to
        be deinlined to avoid including a StringView */

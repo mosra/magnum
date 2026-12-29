@@ -50,6 +50,7 @@ struct RectangleTextureGLTest: OpenGLTester {
 
     void construct();
     void constructMove();
+
     void wrap();
     void wrapCreateIfNotAlready();
 
@@ -128,6 +129,7 @@ RectangleTextureGLTest::RectangleTextureGLTest() {
 
               &RectangleTextureGLTest::construct,
               &RectangleTextureGLTest::constructMove,
+
               &RectangleTextureGLTest::wrap,
               &RectangleTextureGLTest::wrapCreateIfNotAlready,
 
@@ -222,6 +224,8 @@ void RectangleTextureGLTest::wrap() {
     /* ...so we can wrap it again */
     RectangleTexture::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void RectangleTextureGLTest::wrapCreateIfNotAlready() {

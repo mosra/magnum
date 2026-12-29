@@ -72,6 +72,8 @@ struct AbstractShaderProgramGLTest: OpenGLTester {
     void construct();
     void constructMove();
 
+    /* No AbstractShaderProgram::wrap() */
+
     #ifndef MAGNUM_TARGET_WEBGL
     void label();
     #endif

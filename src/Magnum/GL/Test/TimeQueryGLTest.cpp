@@ -43,6 +43,7 @@ struct TimeQueryGLTest: OpenGLTester {
     explicit TimeQueryGLTest();
 
     void constructMove();
+
     void wrap();
 
     #ifndef MAGNUM_TARGET_WEBGL
@@ -55,6 +56,7 @@ struct TimeQueryGLTest: OpenGLTester {
 
 TimeQueryGLTest::TimeQueryGLTest() {
     addTests({&TimeQueryGLTest::constructMove,
+
               &TimeQueryGLTest::wrap,
 
               #ifndef MAGNUM_TARGET_WEBGL
@@ -110,6 +112,8 @@ void TimeQueryGLTest::wrap() {
     #else
     glDeleteQueriesEXT(1, &id);
     #endif
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

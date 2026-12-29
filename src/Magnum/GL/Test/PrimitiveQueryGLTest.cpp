@@ -56,6 +56,7 @@ struct PrimitiveQueryGLTest: OpenGLTester {
     explicit PrimitiveQueryGLTest();
 
     void constructMove();
+
     void wrap();
 
     #ifndef MAGNUM_TARGET_WEBGL
@@ -76,6 +77,7 @@ struct PrimitiveQueryGLTest: OpenGLTester {
 
 PrimitiveQueryGLTest::PrimitiveQueryGLTest() {
     addTests({&PrimitiveQueryGLTest::constructMove,
+
               &PrimitiveQueryGLTest::wrap,
 
               #ifndef MAGNUM_TARGET_WEBGL
@@ -132,6 +134,8 @@ void PrimitiveQueryGLTest::wrap() {
     /* ...so we can wrap it again */
     PrimitiveQuery::wrap(id, PrimitiveQuery::Target::TransformFeedbackPrimitivesWritten);
     glDeleteQueries(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

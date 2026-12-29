@@ -179,6 +179,8 @@ void MultisampleTextureGLTest::wrap2D() {
     /* ...so we can wrap it again */
     MultisampleTexture2D::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void MultisampleTextureGLTest::wrap2DArray() {
@@ -202,6 +204,8 @@ void MultisampleTextureGLTest::wrap2DArray() {
     /* ...so we can wrap it again */
     MultisampleTexture2DArray::wrap(id);
     glDeleteTextures(1, &id);
+
+    MAGNUM_VERIFY_NO_GL_ERROR();
 }
 
 void MultisampleTextureGLTest::wrapCreateIfNotAlready2D() {
