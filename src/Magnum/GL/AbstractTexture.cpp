@@ -239,23 +239,11 @@ AbstractTexture::~AbstractTexture() {
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
-    /* Remove all bindings */
-    for(auto& binding: Context::current().state().texture.bindings) {
-        /* MSVC 2015 needs the parentheses around */
-        if(binding.second() == _id)
-            binding = {};
-    }
-
-    #if !defined(MAGNUM_TARGET_GLES2) && !defined(MAGNUM_TARGET_WEBGL)
-    /* Remove all image bindings */
-    for(auto& binding: Context::current().state().texture.imageBindings) {
-        /* MSVC 2015 needs the parentheses around */
-        if(binding.id == _id)
-            binding = {};
-    }
-    #endif
-
     glDeleteTextures(1, &_id);
+
+    /* Remove all tracked bindings. Same operation is done in release() so just
+       delegate there. It resets the _id so do it only after deletion. */
+    release();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL
@@ -281,6 +269,30 @@ void AbstractTexture::createIfNotAlready() {
         _flags |= ObjectFlag::Created;
 }
 #endif
+
+GLuint AbstractTexture::release() {
+    /* Gets called also from the destructor to share the bindings reset code */
+
+    /* Remove all bindings */
+    for(auto& binding: Context::current().state().texture.bindings) {
+        /* MSVC 2015 needs the parentheses around */
+        if(binding.second() == _id)
+            binding = {};
+    }
+
+    #if !defined(MAGNUM_TARGET_GLES2) && !defined(MAGNUM_TARGET_WEBGL)
+    /* Remove all image bindings */
+    for(auto& binding: Context::current().state().texture.imageBindings) {
+        /* MSVC 2015 needs the parentheses around */
+        if(binding.id == _id)
+            binding = {};
+    }
+    #endif
+
+    const GLuint id = _id;
+    _id = 0;
+    return id;
+}
 
 #ifndef MAGNUM_TARGET_WEBGL
 Containers::String AbstractTexture::label() {

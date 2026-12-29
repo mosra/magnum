@@ -93,12 +93,11 @@ Renderbuffer::~Renderbuffer() {
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
-    /* If bound, remove itself from state */
-    GLuint& binding = Context::current().state().framebuffer.renderbufferBinding;
-    if(binding == _id)
-        binding = 0;
-
     glDeleteRenderbuffers(1, &_id);
+
+    /* Remove all tracked bindings. Same operation is done in release() so just
+       delegate there. It resets the _id so do it only after deletion. */
+    release();
 }
 
 #ifndef MAGNUM_TARGET_WEBGL
@@ -124,6 +123,19 @@ inline void Renderbuffer::createIfNotAlready() {
         _flags |= ObjectFlag::Created;
 }
 #endif
+
+GLuint Renderbuffer::release() {
+    /* Gets called also from the destructor to share the bindings reset code */
+
+    /* If bound, remove itself from state */
+    GLuint& binding = Context::current().state().framebuffer.renderbufferBinding;
+    if(binding == _id)
+        binding = 0;
+
+    const GLuint id = _id;
+    _id = 0;
+    return id;
+}
 
 #ifndef MAGNUM_TARGET_WEBGL
 Containers::String Renderbuffer::label() {

@@ -1468,12 +1468,6 @@ inline Mesh& Mesh::setIndexOffset(GLintptr first, UnsignedInt start, UnsignedInt
     return *this;
 }
 
-inline GLuint Mesh::release() {
-    const GLuint id = _id;
-    _id = 0;
-    return id;
-}
-
 }}
 
 #endif

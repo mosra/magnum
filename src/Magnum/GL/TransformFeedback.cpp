@@ -135,12 +135,11 @@ TransformFeedback::~TransformFeedback() {
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
-    /* If bound, remove itself from state */
-    GLuint& binding = Context::current().state().transformFeedback.binding;
-    if(binding == _id)
-        binding = 0;
-
     glDeleteTransformFeedbacks(1, &_id);
+
+    /* Remove all tracked bindings. Same operation is done in release() so just
+       delegate there. It resets the _id so do it only after deletion. */
+    release();
 }
 
 void TransformFeedback::bindInternal() {
@@ -179,6 +178,19 @@ inline void TransformFeedback::createIfNotAlready() {
         _flags |= ObjectFlag::Created;
 }
 #endif
+
+GLuint TransformFeedback::release() {
+    /* Gets called also from the destructor to share the bindings reset code */
+
+    /* If bound, remove itself from state */
+    GLuint& binding = Context::current().state().transformFeedback.binding;
+    if(binding == _id)
+        binding = 0;
+
+    const GLuint id = _id;
+    _id = 0;
+    return id;
+}
 
 #ifndef MAGNUM_TARGET_WEBGL
 Containers::String TransformFeedback::label() {

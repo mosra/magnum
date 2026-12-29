@@ -345,12 +345,11 @@ Mesh::~Mesh() {
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
-    /* Remove current vao from the state */
-    GLuint& current = Context::current().state().mesh.currentVAO;
-    if(current == _id)
-        current = 0;
-
     Context::current().state().mesh.destroyImplementation(*this);
+
+    /* Remove all tracked bindings. Same operation is done in release() so just
+       delegate there. It resets the _id so do it only after deletion. */
+    release();
 }
 
 Mesh::Mesh(Mesh&& other) noexcept: _id(other._id), _primitive(other._primitive), _flags{other._flags}, _countSet{other._countSet}, _count(other._count), _baseVertex{other._baseVertex}, _instanceCount{other._instanceCount},
@@ -417,6 +416,19 @@ inline void Mesh::createIfNotAlready() {
         _flags |= ObjectFlag::Created;
 }
 #endif
+
+GLuint Mesh::release() {
+    /* Gets called also from the destructor to share the bindings reset code */
+
+    /* Remove current vao from the state */
+    GLuint& current = Context::current().state().mesh.currentVAO;
+    if(current == _id)
+        current = 0;
+
+    const GLuint id = _id;
+    _id = 0;
+    return id;
+}
 
 #ifndef MAGNUM_TARGET_WEBGL
 Containers::String Mesh::label() {

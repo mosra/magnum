@@ -172,6 +172,16 @@ Framebuffer::~Framebuffer() {
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
+    glDeleteFramebuffers(1, &_id);
+
+    /* Remove all tracked bindings. Same operation is done in release() so just
+       delegate there. */
+    release();
+}
+
+GLuint Framebuffer::release() {
+    /* Gets called also from the destructor to share the bindings reset code */
+
     /* If bound, remove itself from state */
     Context& context = Context::current();
     Implementation::FramebufferState& state = context.state().framebuffer;
@@ -193,7 +203,9 @@ Framebuffer::~Framebuffer() {
         }
     }
 
-    glDeleteFramebuffers(1, &_id);
+    const GLuint id = _id;
+    _id = 0;
+    return id;
 }
 
 #ifndef MAGNUM_TARGET_WEBGL

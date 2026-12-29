@@ -836,12 +836,6 @@ inline AbstractTexture& AbstractTexture::operator=(AbstractTexture&& other) noex
     return *this;
 }
 
-inline GLuint AbstractTexture::release() {
-    const GLuint id = _id;
-    _id = 0;
-    return id;
-}
-
 #ifdef CORRADE_TARGET_CLANG_CL
 /* Otherwise Clang-CL complains these functions are not defined */
 #ifndef MAGNUM_TARGET_GLES

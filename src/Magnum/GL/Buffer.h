@@ -999,8 +999,7 @@ class MAGNUM_GL_EXPORT Buffer: public AbstractObject {
          * to moved-from state.
          * @see @ref wrap()
          */
-        /* MinGW complains loudly if the declaration doesn't also have inline */
-        inline GLuint release();
+        GLuint release();
 
         /**
          * @brief Object flags
@@ -1545,12 +1544,6 @@ inline Buffer& Buffer::operator=(Buffer&& other) noexcept {
     swap(_targetHint, other._targetHint);
     swap(_flags, other._flags);
     return *this;
-}
-
-inline GLuint Buffer::release() {
-    const GLuint id = _id;
-    _id = 0;
-    return id;
 }
 
 }}

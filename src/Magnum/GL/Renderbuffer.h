@@ -175,8 +175,7 @@ class MAGNUM_GL_EXPORT Renderbuffer: public AbstractObject {
          * equivalent to moved-from state.
          * @see @ref wrap()
          */
-        /* MinGW complains loudly if the declaration doesn't also have inline */
-        inline GLuint release();
+        GLuint release();
 
         /**
          * @brief Object flags
@@ -298,12 +297,6 @@ inline Renderbuffer& Renderbuffer::operator=(Renderbuffer&& other) noexcept {
     swap(_id, other._id);
     swap(_flags, other._flags);
     return *this;
-}
-
-inline GLuint Renderbuffer::release() {
-    const GLuint id = _id;
-    _id = 0;
-    return id;
 }
 
 }}

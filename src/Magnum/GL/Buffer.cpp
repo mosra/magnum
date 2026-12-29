@@ -268,14 +268,11 @@ Buffer::~Buffer() {
     if(!_id || !(_flags & ObjectFlag::DeleteOnDestruction))
         return;
 
-    GLuint* bindings = Context::current().state().buffer.bindings;
-
-    /* Remove all current bindings from the state */
-    for(std::size_t i = 1; i != Implementation::BufferState::TargetCount; ++i)
-        if(bindings[i] == _id)
-            bindings[i] = 0;
-
     glDeleteBuffers(1, &_id);
+
+    /* Remove all tracked bindings. Same operation is done in release() so just
+       delegate there. It resets the _id so do it only after deletion. */
+    release();
 }
 
 Buffer& Buffer::setTargetHint(TargetHint hint) {
@@ -319,6 +316,21 @@ void Buffer::createIfNotAlready() {
         _flags |= ObjectFlag::Created;
 }
 #endif
+
+GLuint Buffer::release() {
+    /* Gets called also from the destructor to share the bindings reset code */
+
+    GLuint* bindings = Context::current().state().buffer.bindings;
+
+    /* Remove all current bindings from the state */
+    for(std::size_t i = 1; i != Implementation::BufferState::TargetCount; ++i)
+        if(bindings[i] == _id)
+            bindings[i] = 0;
+
+    const GLuint id = _id;
+    _id = 0;
+    return id;
+}
 
 #ifndef MAGNUM_TARGET_WEBGL
 Containers::String Buffer::label() {

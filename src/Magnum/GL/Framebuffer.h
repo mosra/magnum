@@ -456,8 +456,7 @@ class MAGNUM_GL_EXPORT Framebuffer: public AbstractFramebuffer, public AbstractO
          * equivalent to moved-from state.
          * @see @ref wrap()
          */
-        /* MinGW complains loudly if the declaration doesn't also have inline */
-        inline GLuint release();
+        GLuint release();
 
         /**
          * @brief Object flags
@@ -1124,12 +1123,6 @@ class MAGNUM_GL_EXPORT Framebuffer: public AbstractFramebuffer, public AbstractO
 
 /** @debugoperatorclassenum{Framebuffer,Framebuffer::Status} */
 MAGNUM_GL_EXPORT Debug& operator<<(Debug& debug, Framebuffer::Status value);
-
-inline GLuint Framebuffer::release() {
-    const GLuint id = _id;
-    _id = 0;
-    return id;
-}
 
 }}
 

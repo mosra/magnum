@@ -247,8 +247,7 @@ class MAGNUM_GL_EXPORT TransformFeedback: public AbstractObject {
          * then equivalent to moved-from state.
          * @see @ref wrap()
          */
-        /* MinGW complains loudly if the declaration doesn't also have inline */
-        inline GLuint release();
+        GLuint release();
 
         /**
          * @brief Object flags
@@ -472,12 +471,6 @@ inline TransformFeedback& TransformFeedback::operator=(TransformFeedback&& other
     swap(_id, other._id);
     swap(_flags, other._flags);
     return *this;
-}
-
-inline GLuint TransformFeedback::release() {
-    const GLuint id = _id;
-    _id = 0;
-    return id;
 }
 
 }}
