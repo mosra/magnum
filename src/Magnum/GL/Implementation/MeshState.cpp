@@ -43,7 +43,8 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
     , maxElementIndex{0}, maxElementsIndices{0}, maxElementsVertices{0}
     #endif
 {
-    /* Vertex array object implementation */
+    /* Vertex array object implementation except for what's special-cased
+       in other branches below */
     #ifndef MAGNUM_TARGET_GLES
     if(context.isExtensionSupported<Extensions::ARB::vertex_array_object>())
     #elif defined(MAGNUM_TARGET_GLES2)
@@ -71,19 +72,7 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
             extensions[Extensions::ARB::direct_state_access::Index] =
                        Extensions::ARB::direct_state_access::string();
 
-            /* Intel Windows drivers are ... special */
-            #ifdef CORRADE_TARGET_WINDOWS
-            if((context.detectedDriver() & Context::DetectedDriver::IntelWindows) &&
-               !context.isDriverWorkaroundDisabled("intel-windows-broken-dsa-integer-vertex-attributes"_s))
-            {
-                attributePointerImplementation = &Mesh::attributePointerImplementationVAODSAIntelWindows;
-            } else
-            #endif
-            {
-                attributePointerImplementation = &Mesh::attributePointerImplementationVAODSA;
-            }
-
-            /* And these days NVidia is special too. But only Quadro / RTX PRO
+            /* These days NVidia is special too. But only Quadro / RTX PRO
                cards, detectable by *not* having GeForce in the name, and only
                with threaded optimizations specific to Linux etc. */
             #ifndef CORRADE_TARGET_WINDOWS
@@ -101,17 +90,6 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
         {
             createImplementation = &Mesh::createImplementationVAO;
 
-            /* ANGLE is ... also special! Equivalently below for the non-VAO
-               case. */
-            #ifdef MAGNUM_TARGET_GLES
-            if((context.detectedDriver() & Context::DetectedDriver::Angle) && !context.isDriverWorkaroundDisabled("angle-instanced-attributes-always-draw-instanced"_s)) {
-                attributePointerImplementation = &Mesh::attributePointerImplementationVAOAngleAlwaysInstanced;
-            } else
-            #endif
-            {
-                attributePointerImplementation = &Mesh::attributePointerImplementationVAO;
-            }
-
             bindIndexBufferImplementation = &Mesh::bindIndexBufferImplementationVAO;
         }
 
@@ -126,6 +104,75 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
         createImplementation = &Mesh::createImplementationDefault;
         destroyImplementation = &Mesh::destroyImplementationDefault;
 
+        acquireVertexBufferImplementation = &Mesh::acquireVertexBufferImplementationDefault;
+        bindIndexBufferImplementation = &Mesh::bindIndexBufferImplementationDefault;
+        bindVAOImplementation = &Mesh::bindVAOImplementationDefault;
+        bindImplementation = &Mesh::bindImplementationDefault;
+        unbindImplementation = &Mesh::unbindImplementationDefault;
+    }
+    #endif
+
+    /* Attribute binding */
+    #ifndef MAGNUM_TARGET_GLES
+    if(context.isExtensionSupported<Extensions::ARB::vertex_array_object>())
+    #elif defined(MAGNUM_TARGET_GLES2)
+    if(context.isExtensionSupported<Extensions::OES::vertex_array_object>())
+    #else
+    static_cast<void>(context);
+    static_cast<void>(extensions);
+    #endif
+    {
+        #ifndef MAGNUM_TARGET_GLES
+        extensions[Extensions::ARB::vertex_array_object::Index] =
+                   Extensions::ARB::vertex_array_object::string();
+        #elif defined(MAGNUM_TARGET_GLES2)
+        extensions[Extensions::OES::vertex_array_object::Index] =
+                   Extensions::OES::vertex_array_object::string();
+        #endif
+
+        /* DSA has only the APIs from ARB_vertex_attrib_binding, no "classic"
+           glVertexAttrib*Pointer(), so check that both extensions are
+           present. */
+        #ifndef MAGNUM_TARGET_GLES
+        if(context.isExtensionSupported<Extensions::ARB::direct_state_access>() && context.isExtensionSupported<Extensions::ARB::vertex_attrib_binding>()
+            #ifdef CORRADE_TARGET_WINDOWS
+            && (!(context.detectedDriver() & Context::DetectedDriver::IntelWindows) ||
+            context.isDriverWorkaroundDisabled("intel-windows-crazy-broken-vao-dsa"_s))
+            #endif
+        ) {
+            extensions[Extensions::ARB::direct_state_access::Index] =
+                       Extensions::ARB::direct_state_access::string();
+            extensions[Extensions::ARB::vertex_attrib_binding::Index] =
+                       Extensions::ARB::vertex_attrib_binding::string();
+
+            /* Intel Windows drivers are ... special */
+            #ifdef CORRADE_TARGET_WINDOWS
+            if((context.detectedDriver() & Context::DetectedDriver::IntelWindows) &&
+               !context.isDriverWorkaroundDisabled("intel-windows-broken-dsa-integer-vertex-attributes"_s))
+            {
+                attributePointerImplementation = &Mesh::attributePointerImplementationVAODSAIntelWindows;
+            } else
+            #endif
+            {
+                attributePointerImplementation = &Mesh::attributePointerImplementationVAODSA;
+            }
+        } else
+        #endif
+        {
+            /* ANGLE is ... also special! Equivalently below for the non-VAO
+               case. */
+            #ifdef MAGNUM_TARGET_GLES
+            if((context.detectedDriver() & Context::DetectedDriver::Angle) && !context.isDriverWorkaroundDisabled("angle-instanced-attributes-always-draw-instanced"_s)) {
+                attributePointerImplementation = &Mesh::attributePointerImplementationVAOAngleAlwaysInstanced;
+            } else
+            #endif
+            {
+                attributePointerImplementation = &Mesh::attributePointerImplementationVAO;
+            }
+        }
+    }
+    #if !defined(MAGNUM_TARGET_GLES) || defined(MAGNUM_TARGET_GLES2)
+    else {
         /* ANGLE is ... also special! Equivalently above for the VAO case. */
         #ifdef MAGNUM_TARGET_GLES
         if((context.detectedDriver() & Context::DetectedDriver::Angle) && !context.isDriverWorkaroundDisabled("angle-instanced-attributes-always-draw-instanced"_s)) {
@@ -135,12 +182,6 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
         {
             attributePointerImplementation = &Mesh::attributePointerImplementationDefault;
         }
-
-        acquireVertexBufferImplementation = &Mesh::acquireVertexBufferImplementationDefault;
-        bindIndexBufferImplementation = &Mesh::bindIndexBufferImplementationDefault;
-        bindVAOImplementation = &Mesh::bindVAOImplementationDefault;
-        bindImplementation = &Mesh::bindImplementationDefault;
-        unbindImplementation = &Mesh::unbindImplementationDefault;
     }
     #endif
 
@@ -480,8 +521,10 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
     }
     #endif
 
+    /* DSA has only the APIs from ARB_vertex_attrib_binding, no "classic"
+       glVertexAttribDivisor(), so check that both extensions are present. */
     #ifndef MAGNUM_TARGET_GLES
-    if(context.isExtensionSupported<Extensions::ARB::direct_state_access>()
+    if(context.isExtensionSupported<Extensions::ARB::direct_state_access>() && context.isExtensionSupported<Extensions::ARB::vertex_attrib_binding>()
         #ifdef CORRADE_TARGET_WINDOWS
         && (!(context.detectedDriver() & Context::DetectedDriver::IntelWindows) ||
         context.isDriverWorkaroundDisabled("intel-windows-crazy-broken-vao-dsa"_s))
@@ -489,6 +532,8 @@ MeshState::MeshState(Context& context, ContextState& contextState, Containers::S
     ) {
         extensions[Extensions::ARB::direct_state_access::Index] =
                    Extensions::ARB::direct_state_access::string();
+        extensions[Extensions::ARB::vertex_attrib_binding::Index] =
+                   Extensions::ARB::vertex_attrib_binding::string();
 
         vertexAttribDivisorImplementation = &Mesh::vertexAttribDivisorImplementationVAODSA;
     } else if(context.isExtensionSupported<Extensions::ARB::vertex_array_object>()) {
