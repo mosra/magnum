@@ -607,7 +607,6 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
        needs it too, but doesn't crash, only fails to make the context current
        with EGL_BAD_MATCH. Version 4.1 doesn't need this workaround anymore. */
     /*mutable*/ EGLSurface surface{};
-    Containers::ScopeGuard destroySurface{NoCreate};
     if(swiftShaderNeedsSurface) {
         EGLint surfaceAttributes[] = {
             EGL_WIDTH, 32,
@@ -629,6 +628,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         Error{} << "Platform::WindowlessEglContext: cannot create window surface:" << Implementation::eglErrorString(eglGetError());
         return;
     }
+    Containers::ScopeGuard destroySurface{NoCreate};
     if(surface)
         destroySurface = Containers::ScopeGuard{[display, surface]{
             eglDestroySurface(display, surface);
