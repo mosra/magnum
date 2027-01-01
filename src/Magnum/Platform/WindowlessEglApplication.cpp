@@ -169,13 +169,13 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             const auto eglQueryDevicesEXT = reinterpret_cast<EGLBoolean(*)(EGLint, EGLDeviceEXT*, EGLint*)>(eglGetProcAddress("eglQueryDevicesEXT"));
             CORRADE_INTERNAL_ASSERT(eglQueryDevicesEXT);
             if(!eglQueryDevicesEXT(0, nullptr, &count)) {
-                Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot query EGL devices:" << Implementation::eglErrorString(eglGetError());
+                Error{} << "Platform::WindowlessEglContext: cannot query EGL devices:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
 
             if(!count) {
                 Error e;
-                e << "Platform::WindowlessEglApplication::tryCreateContext(): no EGL devices found, likely a driver issue";
+                e << "Platform::WindowlessEglContext: no EGL devices found, likely a driver issue";
                 if(!magnumContext || !(magnumContext->configurationFlags() & GL::Context::Configuration::Flag::GpuValidation))
                     e << Debug::nospace << "; enable --magnum-gpu-validation to see additional info";
                 return;
@@ -232,7 +232,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 /* None found */
                 if(selectedDevice == UnsignedInt(count)) {
                     Error e;
-                    e << "Platform::WindowlessEglApplication::tryCreateContext(): unable to find CUDA device" << configuration.cudaDevice() << "among" << count << "EGL devices in total";
+                    e << "Platform::WindowlessEglContext: unable to find CUDA device" << configuration.cudaDevice() << "among" << count << "EGL devices in total";
                     return;
                 }
 
@@ -258,7 +258,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             const auto eglGetPlatformDisplayEXT = reinterpret_cast<EGLDisplay(*)(EGLenum, void*, const EGLint*)>(eglGetProcAddress("eglGetPlatformDisplayEXT"));
             CORRADE_INTERNAL_ASSERT(eglGetPlatformDisplayEXT);
             if(!(display = eglGetPlatformDisplayEXT(EGL_PLATFORM_DEVICE_EXT, devices[selectedDevice], nullptr))) {
-                Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get platform display for a device:" << Implementation::eglErrorString(eglGetError());
+                Error{} << "Platform::WindowlessEglContext: cannot get platform display for a device:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
         } else
@@ -320,14 +320,14 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             }};
             #else
             if(!(display = eglGetDisplay(EGL_DEFAULT_DISPLAY))) {
-                Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get default EGL display:" << Implementation::eglErrorString(eglGetError());
+                Error{} << "Platform::WindowlessEglContext: cannot get default EGL display:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
             #endif
         }
 
         if(!eglInitialize(display, nullptr, nullptr)) {
-            Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
+            Error{} << "Platform::WindowlessEglContext: cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
             return;
         }
         terminateDisplay = Containers::ScopeGuard{display, eglTerminate};
@@ -341,7 +341,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         #endif
         ;
     if(!eglBindAPI(api)) {
-        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglContext: cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
         return;
     }
 
@@ -364,12 +364,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     EGLConfig config;
     EGLint configCount;
     if(!eglChooseConfig(display, attribs, &config, 1, &configCount)) {
-        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglContext: cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
         return;
     }
 
     if(!configCount) {
-        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
+        Error{} << "Platform::WindowlessEglContext: no matching EGL visual config available";
         return;
     }
 
@@ -560,7 +560,7 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     #endif
 
     if(!context) {
-        Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
+        Error{} << "Platform::WindowlessEglContext: cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
         return;
     }
     Containers::ScopeGuard destroyContext{[display, context]{
