@@ -571,8 +571,18 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
     #ifdef CORRADE_TARGET_WINDOWS
     /* ANGLE's EGL on Windows needs has an actual window, and so it also needs
-       a surface */
-    /** @todo investigate if this is still needed */
+       a surface. Assuming this is only needed there, i.e. that the window was
+       created with the `eglGetDisplay(deviceContext)` code path above, not the
+       `eglGetPlatformDisplayEXT()` nor the shared context code path, meaning
+       this assert should never fire in reality. But if it does, provide a
+       meaningful message at least. */
+    /** @todo Investigate if this is still needed by ANGLE, or if there's any
+        non-ANGLE EGL implementation at all, and if it can work without, do
+        the surface setup for ANGLE only. Ideally, the window creation code
+        should be removed altogether or further restricted, definitely *not*
+        copied over to the other two code paths. */
+    CORRADE_ASSERT(window != HWND{},
+        "Platform::WindowlessEglContext: sorry, surfaceless multi-device or shared EGL context not implemented on Windows", );
     const EGLSurface surface = eglCreateWindowSurface(display, config, window, nullptr);
 
     #elif defined(MAGNUM_TARGET_GLES) && !defined(MAGNUM_TARGET_WEBGL)
